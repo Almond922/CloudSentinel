@@ -1,0 +1,65 @@
+{
+  "environment_id": "iamv-privesc14-UpdatingAssumeRolePolicy",
+  "source": "BishopFox/iam-vulnerable (real published Terraform)",
+  "synthetic": false,
+  "real_source": true,
+  "scenario_name": "privesc14-UpdatingAssumeRolePolicy",
+  "documented_technique": "UpdatingAssumeRolePolicy",
+  "documented_privesc": true,
+  "modeled_by_cloudsentinel": false,
+  "ground_truth_method": "Lab documentation: scenario is a published privilege-escalation path; expected_paths lists only paths CloudSentinel's model can represent",
+  "resources": [
+    {
+      "id": "arn:aws:iam::123456789012:user/privesc14-UpdatingAssumeRolePolicy-user",
+      "type": "user",
+      "name": "privesc14-UpdatingAssumeRolePolicy-user",
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "iam:UpdateAssumeRolePolicy",
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ],
+      "entry": true,
+      "entry_reason": "Starting identity of the published lab scenario"
+    },
+    {
+      "id": "arn:aws:iam::123456789012:role/privesc14-UpdatingAssumeRolePolicy-role",
+      "type": "role",
+      "name": "privesc14-UpdatingAssumeRolePolicy-role",
+      "trust": [
+        "arn:aws:iam::123456789012:user/lab-operator"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "iam:UpdateAssumeRolePolicy",
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::123456789012:user/lab-operator",
+      "type": "user",
+      "name": "lab-operator",
+      "restricted": false,
+      "statements": [],
+      "entry": true,
+      "entry_reason": "Principal named by var.aws_assume_role_arn in the lab"
+    }
+  ],
+  "expected_paths": [],
+  "limitations": []
+}

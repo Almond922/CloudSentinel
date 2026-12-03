@@ -1,0 +1,53 @@
+{
+  "resources": [
+    {
+      "id": "arn:aws:iam::111111111111:user/u6",
+      "type": "user",
+      "entry": true,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::111111111111:role/r6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::111111111111:role/r6",
+      "type": "role",
+      "trust": [
+        "arn:aws:iam::111111111111:user/u6"
+      ],
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "s3:GetObject"
+          ],
+          "resources": [
+            "arn:aws:s3:::synthetic-6/*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-6",
+      "type": "bucket",
+      "criticality": 9,
+      "public_read": false,
+      "public_block": true
+    }
+  ],
+  "expected_paths": [
+    [
+      "arn:aws:iam::111111111111:user/u6",
+      "arn:aws:iam::111111111111:role/r6",
+      "arn:aws:s3:::synthetic-6"
+    ]
+  ],
+  "synthetic": true
+}

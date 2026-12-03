@@ -1,0 +1,63 @@
+{
+  "environment_id": "iamv-privesc13-AddUserToGroup",
+  "source": "BishopFox/iam-vulnerable (real published Terraform)",
+  "synthetic": false,
+  "real_source": true,
+  "scenario_name": "privesc13-AddUserToGroup",
+  "documented_technique": "AddUserToGroup",
+  "documented_privesc": true,
+  "modeled_by_cloudsentinel": false,
+  "ground_truth_method": "Lab documentation: scenario is a published privilege-escalation path; expected_paths lists only paths CloudSentinel's model can represent",
+  "resources": [
+    {
+      "id": "arn:aws:iam::123456789012:user/privesc13-AddUserToGroup-user",
+      "type": "user",
+      "name": "privesc13-AddUserToGroup-user",
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "iam:AddUserToGroup"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ],
+      "entry": true,
+      "entry_reason": "Starting identity of the published lab scenario"
+    },
+    {
+      "id": "arn:aws:iam::123456789012:role/privesc13-AddUserToGroup-role",
+      "type": "role",
+      "name": "privesc13-AddUserToGroup-role",
+      "trust": [
+        "arn:aws:iam::123456789012:user/lab-operator"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "iam:AddUserToGroup"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::123456789012:user/lab-operator",
+      "type": "user",
+      "name": "lab-operator",
+      "restricted": false,
+      "statements": [],
+      "entry": true,
+      "entry_reason": "Principal named by var.aws_assume_role_arn in the lab"
+    }
+  ],
+  "expected_paths": [],
+  "limitations": []
+}

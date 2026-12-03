@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+
+<html class="dark scroll-smooth" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CloudSentinel — AWS IAM Privilege Escalation &amp; Attack-Graph Engine</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#090A0F',
+            surface: '#11131A',
+            surfaceElevated: '#161923',
+            slateMuted: '#8E96AA',
+          },
+        },
+      },
+    };
+  </script>
+<style>
+    body {
+      background-color: #090A0F;
+      color: #F8FAFC;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    /* Subtle radial ambient glow behind hero */
+    .hero-glow {
+      background: radial-gradient(60% 50% at 50% 0%, rgba(56, 189, 248, 0.09) 0%, rgba(9, 10, 15, 0) 100%);
+    }
+
+    /* Hairline border utility */
+    .hairline {
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Animated attack pulse along SVG paths */
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    .edge-pulse {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1s linear infinite;
+    }
+
+    /* Smooth transitions for graph elements */
+    .graph-node {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .graph-node:hover {
+      transform: scale(1.06);
+    }
+  
+.cloud-graph-scroll{overflow-x:auto;background:#090B12;border:1px solid #222633;border-radius:12px;padding:12px}
+.cloud-graph-scroll svg{touch-action:pan-y}
+.cloud-graph-legend{display:flex;flex-wrap:wrap;gap:12px;padding:10px 4px 2px;color:#AAB6C8;font-size:11px;text-transform:capitalize}
+.cloud-graph-legend span{display:inline-flex;align-items:center;gap:6px}
+.cloud-graph-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.cloud-graph-detail{margin-top:10px;padding:11px 14px;border-radius:9px;background:#11121B;border:1px solid #293044;color:#BAE6FD;font-size:12px;overflow-wrap:anywhere}
+.cloud-graph-scroll svg g:focus circle:nth-child(2){stroke:#FFFFFF;stroke-width:3}
+</style>
+
+<style id="cloud-seven-phase-app-style">
+#cloud-workflow{display:block!important;background:#080a0f!important;color:#e5e7eb!important;padding:0!important;border-top:1px solid #222!important;min-height:100vh}
+.cloud-app-header{height:auto;min-height:66px;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:20px;background:#090b10;border-bottom:1px solid #252a35}
+.cloud-brand{display:flex;align-items:center;gap:13px}.cloud-brand-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#22c5e8;color:#071018;font-size:26px}.cloud-brand strong{display:block;font-size:22px;color:#f8fafc}.cloud-brand small{display:block;color:#9ca3af;font-size:12px}.cloud-mode{font:12px ui-monospace,monospace;color:#7dd3fc;background:#0c2532;border:1px solid #164e63;border-radius:20px;padding:6px 10px}
+.cloud-report-btn,.cloud-run-btn{background:#22b8e6;color:#041018;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer}.cloud-app-layout{display:grid;grid-template-columns:365px minmax(0,1fr);min-height:calc(100vh - 66px)}
+.cloud-left-sidebar{background:#0e1118;border-right:5px solid #252c38;padding:22px 16px;display:flex;flex-direction:column;gap:17px}.cloud-left-sidebar h3{font:700 13px ui-monospace,monospace;letter-spacing:.14em;color:#38bdf8;display:flex;justify-content:space-between;margin:0}.cloud-left-sidebar h3 span{color:#94a3b8;letter-spacing:0;font-weight:400}
+.cloud-left-sidebar label{display:flex;flex-direction:column;gap:8px;color:#9ca3af;font-size:13px}.cloud-left-sidebar input:not([type=checkbox]),.cloud-left-sidebar select{width:100%;background:#080b11;border:1px solid #303746;border-radius:9px;padding:11px 12px;color:#e5e7eb;min-height:42px}.cloud-left-sidebar input[type=range]{width:100%;accent-color:#38bdf8}.cloud-left-sidebar input[type=file]{font-size:12px}.cloud-source-info{border:1px solid #303746;background:#121722;border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.cloud-source-info b{font-size:13px}.cloud-source-info span{color:#38bdf8}.cloud-source-info small{width:100%;color:#94a3b8}.cloud-baseline{border:1px solid #145b4d;background:#0b211d;color:#6ee7b7;border-radius:9px;padding:11px;font:12px ui-monospace,monospace}.cloud-left-sidebar hr{border:0;border-top:1px solid #252a35;width:100%}.cloud-left-sidebar .cloud-check{display:flex;flex-direction:row;align-items:center}.cloud-readonly-note,.cloud-run-status{font-size:12px;color:#94a3b8;line-height:1.5}.cloud-run-status{padding:10px;background:#101722;border-radius:9px}
+.cloud-dashboard-main{padding:28px 30px;min-width:0}.cloud-environment-banner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 22px;background:#11141c;border:1px solid #2a303c;border-radius:16px;margin-bottom:24px;color:#9ca3af}.cloud-environment-banner b{color:#f8fafc}.cloud-environment-banner i{height:22px;border-left:1px solid #3b4250}.cloud-environment-banner small{margin-left:auto;font:12px ui-monospace,monospace;color:#94a3b8}
+.cloud-metric-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:28px}.cloud-metric-grid article,.cloud-stat-grid article{background:#11141c;border:1px solid #2a303c;border-radius:17px;padding:20px;min-width:0}.cloud-metric-grid span,.cloud-stat-grid span{display:block;color:#9ca3af;font-size:13px}.cloud-metric-grid strong{display:block;font-size:34px;color:#f8fafc;margin-top:8px}
+.cloud-phase-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #303746;margin-bottom:28px}.cloud-phase-tabs button{white-space:nowrap;padding:14px 17px;color:#9ca3af;background:transparent;border:0;border-bottom:3px solid transparent;cursor:pointer}.cloud-phase-tabs button.active{color:#f8fafc;border-bottom-color:#38bdf8;font-weight:700}
+.cloud-phase-panel{display:none}.cloud-phase-panel.active{display:block}.cloud-chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.cloud-card{background:#11141c;border:1px solid #2a303c;border-radius:17px;padding:24px;margin-bottom:20px;min-width:0}.cloud-card h3{font-size:19px;font-weight:700;color:#f8fafc;margin:0 0 20px}.cloud-stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.cloud-stat-grid b{display:block;font-size:30px;color:#38bdf8;margin-top:9px}.cloud-bar-row{margin:12px 0 17px}.cloud-bar-row>div:first-child{display:flex;justify-content:space-between;color:#e5e7eb;font-size:13px;margin-bottom:7px}.cloud-bar-row b{color:#94a3b8}.cloud-bar-track{height:11px;background:#05070b;border-radius:9px;overflow:hidden}.cloud-bar-track i{display:block;height:100%;border-radius:9px}.cloud-finding{border:1px solid #303746;background:#0c1018;border-radius:12px;padding:15px;margin:10px 0}.cloud-finding>b{color:#e5e7eb}.cloud-finding p{font-size:13px;color:#b7c0ce;margin:9px 0}.cloud-finding small,.cloud-muted{font-size:12px;color:#94a3b8}.cloud-severity{float:right;font:11px ui-monospace,monospace;border-radius:15px;padding:4px 8px;background:#29212a;color:#fda4af}.cloud-severity.high{color:#fdba74}.cloud-severity.medium{color:#fde68a}.cloud-severity.low{color:#7dd3fc}
+.cloud-table-wrap{overflow:auto}#cloud-workflow table{width:100%;border-collapse:collapse;font-size:13px}#cloud-workflow th,#cloud-workflow td{text-align:left;padding:12px;border-bottom:1px solid #29303b}#cloud-workflow th{color:#94a3b8}#cloud-workflow td{color:#d1d5db}#cloud-workflow pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080b11;border:1px solid #29303b;padding:14px;border-radius:10px;color:#cbd5e1;font-size:12px;max-height:480px;overflow:auto}#cloud-workflow details{margin-top:18px;color:#9ca3af}#cloud-workflow summary{cursor:pointer;padding:12px 0}
+.cloud-graph-canvas{padding:20px;background:#080b11;border:1px solid #29303b;border-radius:12px;min-height:140px}.cloud-graph-nodes{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.cloud-graph-node{border:1px solid #0ea5e9;border-radius:10px;padding:12px 16px;min-width:120px;text-align:center;background:#101b28}.cloud-graph-node small{display:block;color:#94a3b8;margin-top:5px}.cloud-filter-row{display:flex;gap:12px;margin-bottom:16px}.cloud-filter-row label{color:#94a3b8;font-size:12px}.cloud-filter-row select{display:block;background:#080b11;color:#e5e7eb;border:1px solid #303746;border-radius:8px;padding:9px;margin-top:5px}.cloud-remediation-summary{color:#6ee7b7;margin-top:14px}
+@media(max-width:1200px){.cloud-app-layout{grid-template-columns:300px minmax(0,1fr)}.cloud-metric-grid{grid-template-columns:repeat(3,1fr)}.cloud-dashboard-main{padding:22px 18px}}
+@media(max-width:800px){.cloud-app-layout{grid-template-columns:1fr}.cloud-left-sidebar{border-right:0;border-bottom:4px solid #252c38}.cloud-chart-grid{grid-template-columns:1fr}.cloud-stat-grid{grid-template-columns:repeat(2,1fr)}.cloud-environment-banner small{margin-left:0}.cloud-app-header{align-items:flex-start;flex-direction:column}}
+@media(max-width:500px){.cloud-metric-grid{grid-template-columns:repeat(2,1fr)}.cloud-dashboard-main{padding:16px 12px}.cloud-phase-tabs button{padding:12px 10px}}
+</style>
+
+
+<style id="cloud-workspace-layout-fix">
+#cloud-workflow{display:block!important;width:100%!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;background:#080a0f!important;overflow:visible!important}
+#cloud-workflow .cloud-app-header{width:100%;box-sizing:border-box}
+#cloud-workflow .cloud-app-layout{display:grid!important;grid-template-columns:minmax(290px,350px) minmax(0,1fr)!important;width:100%!important;min-height:0!important;align-items:stretch}
+#cloud-workflow .cloud-left-sidebar{width:auto!important;min-width:0!important;box-sizing:border-box}
+#cloud-workflow .cloud-dashboard-main{width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box}
+#cloud-workflow .cloud-metric-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#cloud-workflow .cloud-phase-tabs{width:100%;box-sizing:border-box}
+#cloud-workflow .cloud-phase-panel{width:100%;box-sizing:border-box}
+#cloud-workflow .cloud-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cloud-workflow .cloud-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1200px){
+ #cloud-workflow .cloud-app-layout{grid-template-columns:minmax(260px,300px) minmax(0,1fr)!important}
+ #cloud-workflow .cloud-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:850px){
+ #cloud-workflow .cloud-app-layout{grid-template-columns:minmax(0,1fr)!important}
+ #cloud-workflow .cloud-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #cloud-workflow .cloud-chart-grid{grid-template-columns:minmax(0,1fr)}
+ #cloud-workflow .cloud-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+
+<style id="threat-intelligence-four-stage-layout">
+#threat-intelligence #intelModuleNav{grid-template-columns:1fr}
+#threat-intelligence #intelModuleNav .intel-tab{min-height:44px;line-height:1.45}
+#threat-intelligence #intelModulePanels [data-intel-panel="inventory"],
+#threat-intelligence #intelModulePanels [data-intel-panel="misconfigs"],
+#threat-intelligence #intelModulePanels [data-intel-panel="graph"],
+#threat-intelligence #intelModulePanels [data-intel-panel="paths"],
+#threat-intelligence #intelModulePanels [data-intel-panel="drift"],
+#threat-intelligence #intelModulePanels [data-intel-panel="evaluation"]{display:none!important}
+#threat-intelligence #intelModulePanels [data-intel-panel="environment"].hidden,
+#threat-intelligence #intelModulePanels [data-intel-panel="context"].hidden,
+#threat-intelligence #intelModulePanels [data-intel-panel="attack"].hidden,
+#threat-intelligence #intelModulePanels [data-intel-panel="response"].hidden{display:none!important}
+</style>
+
+
+<style id="cloud-paths-clean-layout">
+#cloudPathRows{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+.cloud-path-card{min-width:0;background:#0c1018;border:1px solid rgba(148,163,184,.2);border-radius:14px;padding:18px 20px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.cloud-path-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.cloud-path-kicker{display:block;color:#7dd3fc;font:600 10px ui-monospace,monospace;letter-spacing:.12em;margin-bottom:6px}
+.cloud-path-card-header h4{font-size:15px;line-height:1.45;font-weight:700;color:#e5edf7;overflow-wrap:anywhere}
+.cloud-path-risk{flex:none;border:1px solid rgba(251,191,36,.25);background:rgba(251,191,36,.07);color:#fcd34d;border-radius:999px;padding:6px 10px;font-size:10px;white-space:nowrap}
+.cloud-path-risk b{font-size:12px;margin-left:4px}
+.cloud-path-chain{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;padding:14px;background:rgba(2,6,23,.48);border:1px solid rgba(148,163,184,.12);border-radius:10px}
+.cloud-path-node-wrap{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 150px}
+.cloud-path-stepno{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,.12);color:#7dd3fc;font:11px ui-monospace,monospace}
+.cloud-path-node{display:block;min-width:0;color:#dbeafe;font-size:12px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.cloud-path-arrow{align-self:center;color:#64748b;font-size:16px}
+.cloud-path-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px;color:#94a3b8;font-size:10px}
+.cloud-path-details{margin-top:14px;border-top:1px solid rgba(148,163,184,.13);padding-top:12px}
+.cloud-path-details summary{cursor:pointer;color:#7dd3fc;font-size:11px;font-weight:600;list-style:none}
+.cloud-path-details summary::-webkit-details-marker{display:none}
+.cloud-path-details summary:after{content:"＋";float:right;color:#94a3b8}
+.cloud-path-details[open] summary:after{content:"−"}
+.cloud-path-evidence-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-top:12px}
+.cloud-path-evidence{min-width:0;padding:12px;background:#090d14;border:1px solid rgba(148,163,184,.13);border-radius:9px}
+.cloud-path-evidence-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#94a3b8;font-size:9px}
+.cloud-path-evidence-head b{color:#cbd5e1;font-size:11px}
+.cloud-path-confidence{margin-left:auto;color:#7dd3fc}
+.cloud-path-endpoints{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:9px;color:#cbd5e1;font-size:10px;font-weight:600}
+.cloud-path-endpoints span{min-width:0;overflow-wrap:anywhere}
+.cloud-path-endpoints span:last-child{text-align:right}
+.cloud-path-evidence p{margin-top:8px;color:#8190a5;font-size:10px;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:700px){.cloud-path-card{padding:14px}.cloud-path-card-header{flex-direction:column}.cloud-path-chain{display:grid;grid-template-columns:1fr}.cloud-path-arrow{transform:rotate(90deg);justify-self:center}.cloud-path-node-wrap{flex:auto}.cloud-path-meta{flex-direction:column}}
+</style>
+
+
+
+<style id="intel-analysis-layout-refinement">
+#threat-intelligence .max-w-6xl{max-width:1320px}
+#threat-intelligence .intel-workspace{grid-template-columns:220px minmax(0,1fr);gap:18px}
+#threat-intelligence .intel-page{padding:clamp(16px,2.2vw,28px);min-width:0}
+#threat-intelligence [data-intel-panel="response"] .grid.grid-cols-1.lg\\:grid-cols-2{grid-template-columns:minmax(0,1fr)!important}
+#threat-intelligence #intelGuidance,#threat-intelligence #intelAlerts,#threat-intelligence #intelRemediation{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#threat-intelligence .intel-guidance-card,#threat-intelligence .intel-remediation-card{min-width:0;padding:16px 18px;background:#090d14;border:1px solid rgba(148,163,184,.16);border-radius:12px}
+.intel-event-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.intel-event-chips span{max-width:100%;overflow-wrap:anywhere;padding:6px 9px;border-radius:7px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.16);color:#9bdcf8;font:10px ui-monospace,monospace}
+.intel-remediation-summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.intel-remediation-summary span{padding:6px 10px;border-radius:999px;background:rgba(56,189,248,.08);color:#9bdcf8;font-size:10px}
+.intel-remediation-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.intel-remediation-kicker{display:block;color:#7dd3fc;font:600 9px ui-monospace,monospace;letter-spacing:.12em;margin-bottom:6px}
+.intel-remediation-head h4{font-size:13px;line-height:1.45;font-weight:700;color:#e5edf7;overflow-wrap:anywhere}
+.intel-remediation-number{flex:none;color:#64748b;font:12px ui-monospace,monospace}
+.intel-remediation-resource{margin-top:8px;color:#94a3b8;font-size:10px;overflow-wrap:anywhere}
+.intel-remediation-copy{margin-top:10px;color:#d1d9e5;font-size:12px;line-height:1.65}
+.intel-remediation-correlation{margin-top:9px;color:#7dd3fc;font-size:10px;line-height:1.5}
+.intel-remediation-evidence{margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,.13)}
+.intel-remediation-evidence summary{cursor:pointer;color:#7dd3fc;font-size:10px;font-weight:600}
+.intel-remediation-evidence p{margin-top:8px;color:#94a3b8;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.intel-path-group{padding:16px;background:#0a0e15;border:1px solid rgba(148,163,184,.18);border-radius:13px;margin-top:12px;min-width:0}
+.intel-path-group-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.intel-path-shared{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px}
+.intel-path-shared-step{display:flex;gap:9px;min-width:0;padding:11px;background:rgba(56,189,248,.055);border:1px solid rgba(56,189,248,.12);border-radius:9px}
+.intel-path-stepnum{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,.13);color:#7dd3fc;font:11px ui-monospace,monospace}
+.intel-path-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:12px}
+.intel-path-branch{min-width:0;padding:12px;background:#090d14;border:1px solid rgba(148,163,184,.14);border-radius:9px}
+.intel-path-branch-step{margin-top:10px;padding-top:9px;border-top:1px solid rgba(148,163,184,.1);font-size:11px;overflow-wrap:anywhere}
+#intelActors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+#intelActors>p{grid-column:1/-1}
+@media(max-width:850px){#threat-intelligence .intel-workspace{grid-template-columns:minmax(0,1fr)}#threat-intelligence .intel-sidebar{position:static}}
+</style>
+
+<style id="intel-summary-clean">
+.intel-path-summary-card{padding:12px 14px;margin-top:9px;background:#090d14;border:1px solid rgba(148,163,184,.14);border-radius:10px;min-width:0}
+.intel-path-summary-card p{overflow-wrap:anywhere;line-height:1.6}
+</style>
+
+</head>
+<body class="antialiased selection:bg-sky-400/20 selection:text-sky-200">
+<!-- 1. MINIMAL TOP NAVIGATION -->
+<header class="sticky top-0 z-50 bg-[#090A0F]/80 backdrop-blur-xl border-b hairline">
+<div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+<!-- Brand Mark -->
+<a class="flex items-center space-x-2.5 group" href="#cloud-workflow">
+<div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-sky-400 to-cyan-300 flex items-center justify-center shadow-sm shadow-sky-400/20">
+<svg class="w-4 h-4 text-[#090A0F]" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="12" cy="12" fill="currentColor" r="2.5"></circle>
+</svg>
+</div>
+<span class="font-bold text-base tracking-tight text-[#F8FAFC]">CloudSentinel</span>
+</a>
+<!-- Clean Anchor Links -->
+<nav class="hidden sm:flex items-center space-x-8 text-sm font-medium text-[#8E96AA]">
+<a class="hover:text-[#F8FAFC] transition-colors" href="#cloud-workflow">Overview</a>
+<a class="hover:text-[#F8FAFC] transition-colors" href="#live-graph">Live Graph</a>
+<a class="px-3 py-2 rounded-lg border border-sky-400/40 bg-sky-400/10 text-sky-300" href="#cloud-workflow">Cloud Security</a>
+<a class="px-3 py-2 rounded-lg border border-sky-400/40 bg-sky-400/10 text-sky-300 hover:bg-sky-400/20 transition-colors" href="#cloud-workflow">Cloud Security · 7 Phases</a>
+<a class="px-3 py-2 rounded-lg border border-white/10 hover:border-white/25 hover:text-[#F8FAFC] transition-colors" href="#threat-intelligence">Threat Intelligence</a></nav>
+<!-- Single Primary CTA -->
+<a class="px-4 py-2 rounded-lg bg-[#F8FAFC] hover:bg-white text-[#090A0F] font-semibold text-xs tracking-wide transition-all shadow-sm" href="#live-graph">
+        Try Demo
+      </a>
+</div>
+</header>
+<main>
+
+
+
+
+<!-- 2. HERO SECTION (EDITORIAL & IMPACTFUL) -->
+
+<!-- 3. INTERACTIVE 160-CASE ATTACK-GRAPH SHOWCASE -->
+<section class="py-24 border-b hairline" id="live-graph">
+<div class="max-w-6xl mx-auto px-6">
+<!-- Section Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+<div class="max-w-2xl">
+<p class="text-xs font-mono uppercase tracking-widest text-sky-400 mb-2">Interactive 160-Case Benchmark Explorer</p>
+<h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#F8FAFC]">
+              Explore all 160 synthetic &amp; baseline pairs.
+            </h2>
+<p class="mt-3 text-sm sm:text-base text-[#8E96AA]">
+              Inspect every <code class="font-mono text-xs text-sky-300">synthetic_000</code>–<code class="font-mono text-xs text-sky-300">synthetic_159</code> scenario and compare it directly against its hardened <code class="font-mono text-xs text-emerald-300">baseline_XXX</code> counterpart.
+            </p>
+</div>
+<!-- Vulnerable (synthetic_XXX) vs. Baseline (baseline_XXX) Toggle -->
+<div class="inline-flex items-center p-1 rounded-xl bg-[#11131A] border hairline self-start md:self-auto shrink-0">
+<button class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-rose-500/15 text-rose-400 border border-rose-500/30 font-mono" id="btn-vuln" onclick="setRemediated(false)">
+              synthetic_000
+            </button>
+<button class="px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent font-mono" id="btn-safe" onclick="setRemediated(true)">
+              baseline_000
+            </button>
+</div>
+</div>
+<!-- Clean Case Navigator & Archetype Filter Bar -->
+<div class="bg-[#11131A] border hairline rounded-2xl p-4 mb-6 space-y-4">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+<!-- Archetype Filter Pills -->
+<div class="flex flex-wrap items-center gap-1.5" id="archetypePills">
+<button class="cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#1E2230] text-[#F8FAFC] border border-white/10" data-cat="all" onclick="setCategory('all')">
+                All 160
+              </button>
+<button class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent" data-cat="passrole" onclick="setCategory('passrole')">
+                PassRole
+              </button>
+<button class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent" data-cat="assumerole" onclick="setCategory('assumerole')">
+                AssumeRole
+              </button>
+<button class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent" data-cat="lambda" onclick="setCategory('lambda')">
+                Lambda/Code
+              </button>
+<button class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent" data-cat="policy" onclick="setCategory('policy')">
+                Policy/IAM
+              </button>
+</div>
+<!-- Search + Dropdown + Prev/Next/Random Controls -->
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+<!-- Search Input -->
+<div class="relative flex-1 sm:w-44">
+<svg class="w-3.5 h-3.5 text-[#8E96AA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<input aria-label="Search 160 benchmark cases" class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#090A0F] border hairline text-xs font-mono text-[#F8FAFC] placeholder-[#8E96AA]/70 focus:outline-none focus:border-sky-400/60 transition-colors" id="caseSearchInput" oninput="handleSearch(this.value)" placeholder="ID, MITRE, action..." type="text"/>
+</div>
+<!-- Quick Case Selector Dropdown -->
+<select aria-label="Select benchmark case" class="flex-1 sm:w-64 px-3 py-1.5 rounded-lg bg-[#090A0F] border hairline text-xs font-mono text-[#F8FAFC] focus:outline-none focus:border-sky-400/60 transition-colors cursor-pointer" id="caseSelectDropdown" onchange="selectCaseById(Number(this.value))"></select>
+<!-- Prev / Next / Random Navigation -->
+<div class="inline-flex items-center gap-1 shrink-0">
+<button aria-label="Previous case" class="px-2.5 py-1.5 rounded-lg bg-[#090A0F] hover:bg-[#1E2230] border hairline text-xs font-mono text-[#F8FAFC] transition-colors" onclick="stepCase(-1)" title="Previous Case (←)">
+                  ←
+                </button>
+<button aria-label="Next case" class="px-2.5 py-1.5 rounded-lg bg-[#090A0F] hover:bg-[#1E2230] border hairline text-xs font-mono text-[#F8FAFC] transition-colors" onclick="stepCase(1)" title="Next Case (→)">
+                  →
+                </button>
+<button aria-label="Random case" class="px-2.5 py-1.5 rounded-lg bg-[#090A0F] hover:bg-[#1E2230] border hairline text-xs font-mono text-sky-400 transition-colors" onclick="randomCase()" title="Jump to Random Case">
+                  🎲
+                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Centerpiece Workspace Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+<!-- Left/Center Canvas (8 Columns) -->
+<div class="lg:col-span-8 bg-[#11131A] border hairline rounded-2xl flex flex-col justify-between overflow-hidden">
+<!-- Canvas Top Bar -->
+<div class="px-5 py-3.5 border-b hairline flex flex-wrap items-center justify-between gap-2 text-xs text-[#8E96AA]">
+<div class="flex items-center space-x-2.5">
+<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-mono text-[11px]" id="caseFilePill">
+                  synthetic_000.json
+                </span>
+<span class="font-medium text-[#F8FAFC]" id="scenarioSubtitle">IAM PassRole &amp; EC2 Instance Profile Escalation</span>
+</div>
+<span class="font-mono text-[11px] text-[#8E96AA]" id="graphStatsTag">4 Nodes · 3 Edges</span>
+</div>
+<!-- SVG Directed Graph Stage -->
+<div class="relative w-full h-[350px] sm:h-[390px] bg-[#0B0C12] flex items-center justify-center">
+<svg class="w-full h-full" id="graphSvg" preserveaspectratio="xMidYMid meet" viewbox="0 0 780 360">
+<defs>
+<marker id="arrow-muted" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="26" refy="5" viewbox="0 0 10 10">
+<path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#475569"></path>
+</marker>
+<marker id="arrow-crimson" markerheight="6.5" markerwidth="6.5" orient="auto-start-reverse" refx="26" refy="5" viewbox="0 0 10 10">
+<path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F43F5E"></path>
+</marker>
+<marker id="arrow-emerald" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="26" refy="5" viewbox="0 0 10 10">
+<path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981"></path>
+</marker>
+</defs>
+<!-- Subtle background grid dots -->
+<pattern height="24" id="dotGrid" patternunits="userSpaceOnUse" width="24">
+<circle cx="2" cy="2" fill="rgba(255,255,255,0.05)" r="1"></circle>
+</pattern>
+<rect fill="url(#dotGrid)" height="360" width="780"></rect>
+<g id="edgesGroup"></g>
+<g id="nodesGroup"></g>
+</svg>
+</div>
+<!-- Sleek Bottom Node Inspector Bar -->
+<div class="px-5 py-4 bg-[#141720] border-t hairline flex flex-col justify-between gap-2" id="nodeDetailBar">
+<!-- Populated dynamically when a node is clicked -->
+</div>
+</div>
+<!-- Right Compact Inspector & Summary Card (4 Columns) -->
+<div class="lg:col-span-4 bg-[#11131A] border hairline rounded-2xl p-6 flex flex-col justify-between space-y-6">
+<div class="space-y-5">
+<div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-mono uppercase tracking-wider text-[#8E96AA]">Path Risk Assessment</span>
+<span class="font-mono text-[11px] text-[#8E96AA]" id="caseCounterTag">Case 001 / 160</span>
+</div>
+<div class="mt-3 flex items-baseline space-x-2.5">
+<span class="text-4xl font-extrabold tracking-tight text-rose-400" id="riskScoreDisplay">9.4</span>
+<span class="text-sm font-medium text-[#8E96AA]">/ 10</span>
+<span class="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30" id="riskBadgeDisplay">
+                    Critical
+                  </span>
+</div>
+</div>
+<!-- Clean Metric Rows -->
+<div class="divide-y divide-white/[0.08] border-y hairline text-sm">
+<div class="py-3 flex items-center justify-between">
+<span class="text-[#8E96AA]">Escalation Hops</span>
+<span class="font-mono font-semibold text-[#F8FAFC]" id="hopsDisplay">3 Hops</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="text-[#8E96AA]">Target Crown Jewel</span>
+<span class="font-mono text-xs text-sky-400" id="targetDisplay">AdminRole</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="text-[#8E96AA]">MITRE ATT&amp;CK</span>
+<span class="font-mono text-xs text-[#F8FAFC]" id="mitreDisplay">T1548</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="text-[#8E96AA]">Dataset Pair</span>
+<span class="font-mono text-[11px] text-[#8E96AA]" id="pairFilesDisplay">synthetic_000 ↔ baseline_000</span>
+</div>
+</div>
+<!-- Concise Finding Explanation -->
+<p class="text-xs sm:text-sm text-[#8E96AA] leading-relaxed" id="summaryExplanation"></p>
+<!-- Exact IAM Policy / Trust Fix Snippet -->
+<div class="rounded-xl bg-[#090A0F] border hairline p-3">
+<div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#8E96AA] mb-1.5">
+<span>Baseline Policy Guardrail</span>
+<span class="text-emerald-400">Least-Privilege</span>
+</div>
+<code class="block font-mono text-[11px] text-emerald-300 leading-relaxed break-all" id="policyFixDisplay"></code>
+</div>
+</div>
+<!-- 1-Click Toggle Baseline Button -->
+<button class="w-full py-3.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center space-x-2 bg-sky-400 hover:bg-sky-300 text-[#090A0F] shadow-lg shadow-sky-400/10" id="remediateActionBtn" onclick="toggleRemediated()">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span id="remediateActionLabel">Compare with baseline_000</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. HOW IT WORKS & EMPIRICAL RESULTS -->
+
+</main>
+<!-- 5. MINIMAL FOOTER -->
+<footer class="border-t hairline py-10 bg-[#090A0F]">
+<div class="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8E96AA]">
+<div class="font-semibold text-[#F8FAFC]">
+        CloudSentinel <span class="font-normal text-[#8E96AA]">— Cloud Security Graph & Attack Path Analysis</span>
+</div>
+<div class="font-mono text-[11px]">
+        Python · NetworkX · Azure Resource Manager · AWS IAM · MITRE ATT&amp;CK
+      </div>
+<a class="hover:text-[#F8FAFC] transition-colors font-medium" href="#cloud-workflow">
+        Back to Top ↑
+      </a>
+</div>
+</footer>
+<!-- LIVE THREAT INTELLIGENCE CONSOLE -->
+<section id="cloud-workflow" class="cloud-app-section" aria-label="Cloud Security seven-phase dashboard">
+ <div class="cloud-app-header">
+  <div><div class="cloud-brand"><span class="cloud-brand-icon">⬡</span><div><strong>CloudSentinel</strong><small>Threat-Aware Cloud Misconfiguration and Attack Path Analyzer</small></div><span class="cloud-mode">Azure Live · Read-only</span></div></div>
+  <button id="cloudDownloadReport" class="cloud-report-btn">↓ Download Complete Security Analysis Report (.json)</button>
+ </div>
+ <div class="cloud-app-layout">
+  <aside class="cloud-left-sidebar">
+   <h3>CLOUD CONNECTION <span id="cloudEnvCount">Azure live</span></h3>
+   <label>Cloud provider / data source
+    <select id="cloudDatasetSource"><option value="azure" selected>Connect live Azure subscription (Azure CLI)</option><option value="synthetic">Synthetic Benchmark (160 environments)</option><option value="legacy">Original Sample Dataset (24 cases)</option><option value="upload">Upload Snapshot (JSON)</option></select>
+   </label>
+   <div class="cloud-source-info" id="cloudSourceInfo"><b>Azure · Live subscription</b><span>Read-only</span><small>Uses the active Azure CLI session from <code>az login</code>. CloudSentinel discovers real Azure resources and analyzes the collected snapshot; it does not create, modify, or delete cloud resources.</small><small id="cloudAzureConnectionDetail" aria-live="polite">Azure connection will be checked when you run the analysis.</small></div>
+   <label id="cloudEnvironmentLabel" class="hidden">Select cloud environment
+    <input id="cloudEnvironmentFilter" placeholder="Filter ID or scenario..."/>
+    <select id="cloudEnvironment"></select>
+   </label>
+   <label id="cloudUploadLabel" class="hidden">Upload normalized snapshot<input id="cloudSnapshotUpload" type="file" accept=".json,application/json"/></label>
+   <div class="cloud-baseline" id="cloudBaselineStatus">● Select an environment to load its baseline</div>
+   <label>Override baseline (optional)<input id="cloudBaselineUpload" type="file" accept=".json,application/json"/></label>
+   <hr/>
+   <h3>ANALYSIS SETTINGS</h3>
+   <label>Maximum attack path length <b id="cloudCutoffValue">5</b><input id="cloudCutoff" type="range" min="1" max="10" value="5"/></label>
+   <label>Maximum candidate paths<select id="cloudPathLimit"><option>100</option><option>500</option><option selected>1000</option><option>5000</option></select></label>
+   <label class="cloud-check"><input type="checkbox" id="cloudUseIntel"/> Fetch live ATT&amp;CK intelligence</label>
+   <button id="cloudRunAnalysis" class="cloud-run-btn">Connect Azure &amp; Analyze</button>
+   <p class="cloud-readonly-note">Azure collection and analysis are read-only. CloudSentinel does not create, modify, or delete Azure resources. Synthetic benchmarks are available as a separate selectable source; live Azure results remain isolated.</p>
+   <div id="cloudRunStatus" class="cloud-run-status" role="status">Loading available environments…</div>
+  </aside>
+  <main class="cloud-dashboard-main">
+   <div class="cloud-environment-banner"><span>Environment: <b id="cloudEnvName">Azure subscription</b></span><i></i><span>Scenario: <b id="cloudScenario">Live resource inventory</b></span><i></i><span>Subscription: <b id="cloudAccount">—</b></span><small id="cloudHypothesis">Live Azure Resource Manager data · Read-only collection</small></div>
+   <div class="cloud-metric-grid">
+    <article><span>Cloud Resources</span><strong id="metricResources">—</strong></article><article><span>Graph Edges</span><strong id="metricEdges">—</strong></article><article><span>Security Findings</span><strong id="metricFindings">—</strong></article><article><span>Critical Findings</span><strong id="metricCritical">—</strong></article><article><span>Candidate Paths</span><strong id="metricPaths">—</strong></article><article><span>Drifted Resources</span><strong id="metricDrift">—</strong></article>
+   </div>
+   <nav class="cloud-phase-tabs" aria-label="Seven Cloud Security phases">
+    <button class="active" data-cloud-tab="overview">Overview</button><button data-cloud-tab="inventory">Inventory</button><button data-cloud-tab="misconfigurations">Misconfigurations</button><button data-cloud-tab="graph">Attack Graph</button><button data-cloud-tab="paths">Attack Paths</button><button data-cloud-tab="drift">Configuration Drift</button><button data-cloud-tab="remediation">Remediation</button>
+   </nav>
+   <section class="cloud-phase-panel active" data-cloud-view="overview">
+    <div class="cloud-chart-grid"><article class="cloud-card"><h3>Finding Severity Distribution</h3><div id="cloudSeverityChart"></div></article><article class="cloud-card"><h3>Cloud Resource Distribution</h3><div id="cloudResourceChart"></div></article></div>
+    <div class="cloud-stat-grid"><article><span>Entry Points</span><b id="cloudEntryPoints">—</b></article><article><span>Criticality-rated Assets</span><b id="cloudCriticalAssets">—</b></article><article><span>Affected Resources</span><b id="cloudAffected">—</b></article><article><span>Connected Components</span><b id="cloudComponents">—</b></article></div>
+    <article class="cloud-card"><h3>Security Findings</h3><div id="cloudOverviewFindings">Run an analysis to view findings.</div></article>
+   </section>
+   <section class="cloud-phase-panel" data-cloud-view="inventory"><article class="cloud-card"><h3>Cloud Resource Inventory</h3><div class="cloud-table-wrap"><table><thead><tr><th>Resource</th><th>Azure resource type</th><th>Region</th><th>Resource group</th><th>Criticality</th><th>Security details</th></tr></thead><tbody id="cloudInventoryRows"></tbody></table></div><details><summary>Complete cloud snapshot</summary><pre id="cloudSnapshot"></pre></details></article></section>
+   <section class="cloud-phase-panel" data-cloud-view="misconfigurations"><article class="cloud-card"><h3>Rule-Based Misconfiguration Detection</h3><div class="cloud-filter-row"><label>Severity<select id="cloudSeverityFilter"><option value="all">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>info</option></select></label><label>Category<select id="cloudCategoryFilter"><option value="all">All categories</option></select></label></div><div id="cloudFindingRows">No findings loaded.</div></article></section>
+   <section class="cloud-phase-panel" data-cloud-view="graph"><article class="cloud-card"><h3>Cloud Security Relationship Graph</h3><p class="cloud-muted">Resource nodes and directed relationships used by the graph analysis engine.</p><div id="cloudGraphCanvas" class="cloud-graph-canvas"></div><div id="cloudGraphLegend" class="cloud-muted"></div></article></section>
+   <section class="cloud-phase-panel" data-cloud-view="paths"><article class="cloud-card"><h3>Candidate Attack Paths</h3><p class="cloud-muted">Potential paths through resource relationships. These are analytical hypotheses, not proof of exploitation.</p><div id="cloudPathRows">No paths loaded.</div></article></section>
+   <section class="cloud-phase-panel" data-cloud-view="drift"><article class="cloud-card"><h3>Configuration Drift</h3><div id="cloudDriftRows">No baseline comparison loaded.</div></article></section>
+   <section class="cloud-phase-panel" data-cloud-view="remediation"><article class="cloud-card"><h3>Remediation Plan</h3><div id="cloudRemediationRows">Run analysis to generate remediation guidance.</div><div class="cloud-remediation-summary" id="cloudRemainingPaths"></div></article></section>
+  </main>
+ </div>
+</section>
+
+<section class="py-24 border-t hairline" id="threat-intelligence">
+<div class="max-w-6xl mx-auto px-6">
+<div class="max-w-3xl mb-10">
+<p class="text-xs font-mono uppercase tracking-widest text-sky-400 mb-2">GRAPH-POWERED SECURITY INTELLIGENCE</p>
+<h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#F8FAFC]">Cloud threat intelligence.</h2>
+<p class="mt-3 text-sm sm:text-base text-[#8E96AA]">Move through four connected stages: analyse the cloud environment, enrich findings with threat intelligence, investigate attack paths and IOC evidence, then prepare remediation and monitoring recommendations.</p>
+</div>
+<style>
+          .intel-workspace{display:grid;grid-template-columns:245px minmax(0,1fr);gap:22px;align-items:start}
+          .intel-sidebar{position:sticky;top:88px;background:#11131A;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px}
+          .intel-tab{display:flex;align-items:center;gap:11px;width:100%;padding:13px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#8E96AA;font-size:12px;text-align:left;margin:3px 0;transition:.18s}
+          .intel-tab:hover{background:rgba(255,255,255,.04);color:#F8FAFC}
+          .intel-tab.active{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.10);color:#F8FAFC}
+          .intel-tab .intel-num{font:11px 'JetBrains Mono',monospace;color:#38BDF8;min-width:20px}
+          .intel-page{min-height:560px;background:#0D0F16;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:26px}
+          .intel-page.hidden{display:none}
+          .intel-page-kicker{font:10px 'JetBrains Mono',monospace;letter-spacing:.18em;text-transform:uppercase;color:#38BDF8;margin-bottom:8px}
+          .intel-page-title{font-size:25px;font-weight:800;color:#F8FAFC;letter-spacing:-.03em}
+          .intel-page-desc{font-size:13px;line-height:1.7;color:#8E96AA;margin-top:8px;max-width:760px}
+          .intel-panel{background:#11131A;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:20px;margin:22px 0}
+          .intel-action{padding:10px 15px;border-radius:8px;background:#38BDF8;color:#090A0F;font-size:12px;font-weight:700}
+          .intel-field{background:#090A0F;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;color:#F8FAFC;font-size:12px;width:100%}
+          @media(max-width:850px){.intel-workspace{grid-template-columns:1fr}.intel-sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.intel-tab{margin:0}.intel-page{padding:18px;min-height:420px}}
+        </style>
+<div class="bg-[#11131A] border hairline rounded-2xl p-5 sm:p-6 mb-6">
+<div class="flex flex-col md:flex-row gap-3 md:items-end">
+<label class="flex-1 text-xs text-[#8E96AA] font-medium">Dataset
+              <select class="mt-2 w-full px-3 py-3 rounded-lg bg-[#090A0F] border hairline text-sm text-[#F8FAFC]" id="intelDatasetSource">
+<option value="azure" selected>Connect live Azure subscription (Azure CLI)</option>
+<option value="synthetic">Synthetic Benchmark (160 environments)</option>
+<option value="legacy">Original Sample Dataset (24 cases)</option>
+</select>
+</label>
+<label class="flex-[2] text-xs text-[#8E96AA] font-medium">Environment
+              <select class="mt-2 w-full px-3 py-3 rounded-lg bg-[#090A0F] border hairline text-sm text-[#F8FAFC]" id="intelEnvironment"><option value="synthetic_000">synthetic_000</option></select>
+</label>
+<div class="hidden flex-[2] grid grid-cols-2 gap-2" id="awsConnectionFields">
+<label class="text-xs text-[#8E96AA]">AWS profile (optional)<input autocomplete="off" class="intel-field mt-2" id="awsProfile" placeholder="default"/></label>
+<label class="text-xs text-[#8E96AA]">AWS region<input class="intel-field mt-2" id="awsRegion" placeholder="us-east-1" value="us-east-1"/></label>
+</div>
+<div class="flex-[2] text-xs text-[#8E96AA] rounded-lg border hairline p-3" id="azureConnectionFields">Uses the same active Azure CLI subscription as Cloud Security. Run <code>az login</code> in this Windows account and select your Azure for Students subscription. Collection is read-only. <div id="intelAzureConnectionDetail" class="mt-2 text-sky-300" aria-live="polite">Azure connection will be checked when you run threat analysis.</div></div>
+<button class="px-6 py-3 rounded-lg bg-sky-400 hover:bg-sky-300 text-[#090A0F] font-bold text-sm transition-colors" id="runThreatIntelBtn" onclick="runThreatIntelAnalysis()">Connect Azure &amp; Run Threat Analysis</button>
+</div>
+<p class="mt-3 text-xs text-[#8E96AA]" id="intelStatus" role="status">Select an environment. CloudSentinel will analyse its graph first, then enrich the resulting findings and attack paths with threat intelligence.</p>
+</div>
+<style>
+          .intel-workspace{display:grid;grid-template-columns:245px minmax(0,1fr);gap:22px;align-items:start}
+          .intel-sidebar{position:sticky;top:88px;background:#11131A;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px}
+          .intel-tab{display:flex;align-items:center;gap:11px;width:100%;padding:13px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#8E96AA;font-size:12px;text-align:left;margin:3px 0;transition:.18s}
+          .intel-tab:hover{background:rgba(255,255,255,.04);color:#F8FAFC}
+          .intel-tab.active{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.10);color:#F8FAFC}
+          .intel-tab .intel-num{font:11px 'JetBrains Mono',monospace;color:#38BDF8;min-width:20px}
+          .intel-page{min-height:560px;background:#0D0F16;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:26px}
+          .intel-page.hidden{display:none}
+          .intel-page-kicker{font:10px 'JetBrains Mono',monospace;letter-spacing:.18em;text-transform:uppercase;color:#38BDF8;margin-bottom:8px}
+          .intel-page-title{font-size:25px;font-weight:800;color:#F8FAFC;letter-spacing:-.03em}
+          .intel-page-desc{font-size:13px;line-height:1.7;color:#8E96AA;margin-top:8px;max-width:760px}
+          .intel-panel{background:#11131A;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:20px;margin:22px 0}
+          .intel-action{padding:10px 15px;border-radius:8px;background:#38BDF8;color:#090A0F;font-size:12px;font-weight:700}
+          .intel-field{background:#090A0F;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;color:#F8FAFC;font-size:12px;width:100%}
+          @media(max-width:850px){.intel-workspace{grid-template-columns:1fr}.intel-sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.intel-tab{margin:0}.intel-page{padding:18px;min-height:420px}}
+        </style>
+<div class="intel-workspace mb-6">
+<aside aria-label="Threat Intelligence four-stage workflow" class="intel-sidebar" id="intelModuleNav">
+<p class="col-span-2 px-3 pt-2 pb-3 text-[10px] font-mono tracking-widest text-[#64748B]">THREAT INTELLIGENCE WORKFLOW</p>
+<button class="intel-tab active" data-panel="environment" onclick="showIntelModule('environment')"><span class="intel-num">01</span> Environment Analysis</button>
+<button class="intel-tab" data-panel="context" onclick="showIntelModule('context')"><span class="intel-num">02</span> Threat Intelligence Enrichment</button>
+<button class="intel-tab" data-panel="attack" onclick="showIntelModule('attack')"><span class="intel-num">03</span> Attack Path Analysis &amp; Correlation</button>
+<button class="intel-tab" data-panel="response" onclick="showIntelModule('response')"><span class="intel-num">04</span> Remediation</button>
+</aside>
+<div class="min-w-0" id="intelModulePanels">
+<section class="intel-page" data-intel-panel="environment" data-page-title="Environment analysis">
+<div class="mb-6"><p class="intel-page-kicker">STAGE 01 / CORE GRAPH ENGINE</p><h3 class="intel-page-title">01. Environment Analysis</h3><p class="intel-page-desc">CloudSentinel starts with the selected cloud snapshot. The graph engine builds resource and authorization relationships, correlates overlapping findings, identifies security weaknesses and enumerates evidence-backed privilege and exposure paths. The seven cloud-security phases use this shared analysis as their source of truth. Threat Intelligence is available separately in its own section.</p></div>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="intelMetricCards"></div>
+<div class="intel-panel"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">Security findings discovered</h3><p class="text-xs text-[#8E96AA] mb-4">Findings are generated by CloudSentinel's existing cloud security rules and linked to the affected resource.</p><div class="space-y-2 text-xs text-[#CBD5E1]" id="intelFindings">Run an environment analysis to inspect findings.</div></div>
+<div class="intel-panel"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">Attack paths discovered</h3><p class="text-xs text-[#8E96AA] mb-4">Paths show evidence-backed authorization reachability or network exposure. A privilege-reachability chain is not proof of exploitation or active compromise.</p><div class="space-y-2 text-xs text-[#CBD5E1]" id="intelPathSummary">Attack paths will appear after analysis.</div></div>
+</section>
+<section class="intel-page hidden" data-intel-panel="inventory" data-page-title="Cloud resource inventory">
+<div class="mb-6"><p class="intel-page-kicker">CLOUD VISIBILITY / RESOURCE DISCOVERY</p><h3 class="intel-page-title">Cloud resource inventory</h3><p class="intel-page-desc">Inspect resources collected from the selected snapshot or connected AWS account. Inventory entries are the nodes that the graph engine evaluates.</p></div>
+<div class="intel-panel"><div class="flex flex-wrap items-center justify-between gap-3 mb-3"><h3 class="text-lg font-bold">Discovered resources</h3><span class="text-xs text-[#8E96AA]" id="inventoryCount">Run analysis to load inventory.</span></div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-[#8E96AA] border-b hairline"><tr><th class="py-2 pr-3">Resource ID</th><th class="py-2 pr-3">Type</th><th class="py-2">Properties</th></tr></thead><tbody class="divide-y divide-white/5" id="inventoryRows"></tbody></table></div></div>
+</section>
+<section class="intel-page hidden" data-intel-panel="misconfigs" data-page-title="Misconfiguration detection">
+<div class="mb-6"><p class="intel-page-kicker">SECURITY POSTURE / RULE EVALUATION</p><h3 class="intel-page-title">Misconfiguration detection</h3><p class="intel-page-desc">Review rule-based security findings, evidence, severity and remediation guidance generated from the selected cloud configuration.</p></div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4" id="misconfigSummary"></div><div class="intel-panel"><div class="space-y-3" id="misconfigRows">Run analysis to evaluate cloud security rules.</div></div>
+</section>
+<section class="intel-page hidden" data-intel-panel="graph" data-page-title="Cloud security relationship graph">
+<div class="mb-6"><p class="intel-page-kicker">NETWORKX / RESOURCE RELATIONSHIPS</p><h3 class="intel-page-title">Cloud security relationship graph</h3><p class="intel-page-desc">Explore the resource nodes and directed relationships used by the existing NetworkX engine to reason about access and possible movement.</p></div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4" id="graphSummary"></div><div class="intel-panel"><h3 class="font-bold mb-3">Relationship map</h3><div class="w-full overflow-x-auto" id="relationshipGraphSvg"></div></div><div class="intel-panel"><h3 class="font-bold mb-3">Graph nodes</h3><div class="grid sm:grid-cols-2 gap-2" id="graphNodes"></div></div><div class="intel-panel"><h3 class="font-bold mb-3">Graph relationships</h3><div class="space-y-2 text-xs" id="graphEdges"></div></div>
+</section>
+<section class="intel-page hidden" data-intel-panel="paths" data-page-title="Attack path analysis">
+<div class="mb-6"><p class="intel-page-kicker">ATTACK SURFACE / PATH ENUMERATION</p><h3 class="intel-page-title">Candidate attack paths</h3><p class="intel-page-desc">Inspect candidate paths from entry identities or exposed resources toward sensitive targets. Scores are heuristic prioritisation values, not probabilities or proof of exploitation.</p></div>
+<div class="space-y-3" id="pathAnalysisRows">Run analysis to enumerate candidate paths.</div>
+</section>
+<section class="intel-page hidden" data-intel-panel="drift" data-page-title="Configuration drift">
+<div class="mb-6"><p class="intel-page-kicker">BASELINE COMPARISON / CHANGE DETECTION</p><h3 class="intel-page-title">Configuration drift detection</h3><p class="intel-page-desc">Compare the selected snapshot with its paired baseline when one is available. Drift indicates configuration changes; it is not automatically a vulnerability.</p></div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4" id="driftSummary"></div><div class="intel-panel"><div class="space-y-2" id="driftRows">No baseline comparison loaded.</div></div>
+</section>
+<section class="intel-page hidden" data-intel-panel="context" data-page-title="Threat intelligence enrichment">
+<div class="mb-6"><p class="intel-page-kicker">STAGE 02 / THREAT INTELLIGENCE</p><h3 class="intel-page-title">02. Threat Intelligence Enrichment</h3><p class="intel-page-desc">Enrich vulnerabilities and attack techniques already found in this environment. External intelligence is useful here because it adds context to a specific cloud resource or graph path.</p></div>
+<div class="intel-panel"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">Vulnerability intelligence on discovered assets</h3><p class="text-xs text-[#8E96AA] mb-3">Only CVEs explicitly associated with resources in the selected snapshot are shown here. CISA KEV indicates known exploitation; EPSS estimates exploitation likelihood.</p><div class="space-y-2 text-xs text-[#CBD5E1]" id="intelResourceCves">No resource-linked CVE enrichment available yet. Run analysis on an environment containing verified CVE metadata.</div></div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div class="intel-panel !mt-0"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">Threat-group technique overlap</h3><p class="text-xs text-[#8E96AA] mb-3">Groups are shown once when their published ATT&CK techniques overlap this environment’s mapped behaviors. This is contextual similarity, not attribution.</p><div class="space-y-3 text-sm text-[#8E96AA]" id="intelActors">Run analysis to compare path techniques.</div></div>
+<div class="intel-panel !mt-0"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">MITRE ATT&amp;CK techniques observed</h3><p class="text-xs text-[#8E96AA] mb-3">Mappings come from detected findings and graph paths. A mapping is behavioral context, not proof of an observed attack.</p><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-[#8E96AA] border-b hairline"><tr><th class="py-2 pr-3">Technique</th><th class="py-2 pr-3">Tactic</th><th class="py-2">Paths / Findings</th></tr></thead><tbody id="intelHeatmap"></tbody></table></div></div>
+</div>
+</section>
+<section class="intel-page hidden" data-intel-panel="attack" data-page-title="Attack analysis">
+<div class="mb-6"><p class="intel-page-kicker">STAGE 03 / INVESTIGATION</p><h3 class="intel-page-title">03. Attack Path Analysis &amp; Correlation</h3><p class="intel-page-desc">Investigate the actual resource-to-resource paths found by the graph engine. Each path should explain its entry point, pivots, target and the security weakness that makes the path possible.</p></div>
+<div class="intel-panel"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">Path-by-path analysis</h3><div class="space-y-3 text-xs text-[#CBD5E1]" id="intelAttackDetails">Run an environment analysis to populate graph paths.</div></div>
+<div class="intel-panel"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">Indicator correlation (optional analyst evidence)</h3><p class="text-xs text-[#8E96AA] mb-3">Use this only when you have an IOC from an external investigation. CloudSentinel checks for a literal match in the selected snapshot; it does not independently score reputation.</p><textarea class="intel-field" id="iocInput" placeholder="Paste an IP, domain, URL or hash found in your investigation" rows="3"></textarea><button class="intel-action mt-3" onclick="matchIocs()">Check against this environment</button><div class="text-xs text-[#CBD5E1] mt-3" id="iocResults">IOC checking becomes available after environment analysis.</div></div>
+</section>
+<section class="intel-page hidden" data-intel-panel="response" data-page-title="Remediation">
+<div class="mb-6"><p class="intel-page-kicker">STAGE 04 / REMEDIATION</p><h3 class="intel-page-title">04. Remediation</h3><p class="intel-page-desc">Turn correlated security findings and evidence-backed graph relationships into practical remediation and monitoring actions. Simulated alerts remain clearly labelled.</p></div>
+<div class="intel-panel"><h3 class="text-lg font-bold text-[#F8FAFC] mb-2">Cloud audit events to monitor</h3><div class="space-y-3 text-sm text-[#8E96AA]" id="intelGuidance">Run analysis to generate finding- and path-based monitoring guidance from the selected cloud provider.</div></div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div class="intel-panel !mt-0"><h3 class="text-lg font-bold text-[#F8FAFC] mb-3">Demonstration alerts</h3><p class="text-[11px] text-amber-300 mb-3">Synthetic CloudTrail-like events — not live AWS telemetry.</p><div class="space-y-3 text-sm text-[#8E96AA]" id="intelAlerts">No alerts generated yet.</div></div>
+<div class="intel-panel !mt-0"><div class="flex flex-wrap justify-between gap-3 items-center mb-3"><h3 class="text-lg font-bold text-[#F8FAFC]">Recommended remediation</h3></div><div class="space-y-2 text-xs text-[#CBD5E1]" id="intelRemediation">Remediation actions will appear after analysis.</div></div>
+</div>
+<div class="intel-panel"><div class="flex flex-wrap items-center justify-between gap-3 mb-3"><h3 class="font-bold text-[#F8FAFC]">Sigma-style detection rule drafts</h3><button class="px-3 py-2 rounded-lg bg-[#090A0F] border hairline text-xs text-sky-300" onclick="downloadSigmaRules()">Download rules JSON</button></div><p class="text-xs text-[#8E96AA] mb-3">Draft rules require validation against real AWS event fields and account-specific baselines before production use.</p><pre class="max-h-64 overflow-auto rounded-lg bg-[#090A0F] border hairline p-3 text-[11px] text-emerald-300 whitespace-pre-wrap" id="intelSigmaPreview">Run analysis to generate detection drafts.</pre></div>
+<p class="text-[11px] text-[#8E96AA] leading-relaxed">Actor overlap is not attribution. Risk values are heuristic scores, not probabilities. Demonstration alerts are synthetic, not observed AWS events.</p>
+</section>
+<section class="intel-page hidden" data-intel-panel="evaluation" data-page-title="Benchmark evaluation">
+<div class="mb-6"><p class="intel-page-kicker">VALIDATION / BENCHMARKS</p><h3 class="intel-page-title">Benchmark evaluation</h3><p class="intel-page-desc">Evaluate detection and attack-path performance across the synthetic benchmark. These metrics describe benchmark performance, not live AWS account security.</p></div>
+<div class="intel-panel"><div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-bold">Synthetic dataset evaluation</h3><p class="text-xs text-[#8E96AA] mt-1">Runs the full available synthetic benchmark.</p></div><button class="intel-action" id="evaluateBenchmarkBtn" onclick="runBenchmarkEvaluation()">Run evaluation</button></div><div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4" id="evaluationSummary"></div><div class="mt-4 overflow-x-auto text-xs" id="evaluationRows">Evaluation has not been run.</div></div>
+</section>
+</div>
+</div>
+</div>
+</section>
+<script>
+    // =========================================================================
+    // DETERMINISTIC 160-CASE BENCHMARK GENERATOR (synthetic_000..159 & baselines)
+    // =========================================================================
+    const ARCHETYPE_TEMPLATES = [
+      {
+        category: "passrole",
+        shortTag: "PassRole + EC2",
+        subtitle: "IAM PassRole & EC2 Instance Profile Escalation",
+        mitre: "T1548 · Abuse Elevation Control",
+        target: "AdminInstanceRole",
+        policyFix: '"Action": "iam:PassRole", "Resource": "arn:aws:iam::*:role/AppReadOnly*"',
+        buildGraph: (idx, acct, env) => {
+          const hops = (idx % 3) + 2; // 2, 3, or 4 hops
+          const nodes = [
+            {
+              id: "n0",
+              label: `${env}-dev-${idx}`,
+              sub: "IAM User",
+              arn: `arn:aws:iam::${acct}:user/${env}-developer-${idx}`,
+              kind: "entry",
+              action: "iam:PassRole (*)",
+              mitreId: "T1078.004 · Valid Cloud Accounts",
+              tip: "Enforce hardware MFA and remove wildcard PassRole permissions."
+            },
+            {
+              id: "n1",
+              label: "PassRolePolicy",
+              sub: "Managed Policy",
+              arn: `arn:aws:iam::${acct}:policy/AllowComputePassRole-${idx}`,
+              kind: "pivot",
+              action: "iam:PassRole",
+              mitreId: "T1548 · Abuse Elevation Control",
+              tip: "Scope iam:PassRole strictly to non-privileged EC2 service roles."
+            }
+          ];
+          if (hops >= 3) {
+            nodes.push({
+              id: "n2",
+              label: `ec2-runner-${idx}`,
+              sub: "EC2 Compute",
+              arn: `arn:aws:ec2:us-east-1:${acct}:instance/i-09a8f${String(idx).padStart(3, "0")}`,
+              kind: "pivot",
+              action: "ec2:RunInstances",
+              mitreId: "T1552.005 · Instance Metadata API",
+              tip: "Enforce IMDSv2 (HttpTokens=required) and block unapproved instance profiles."
+            });
+          }
+          if (hops === 4) {
+            nodes.push({
+              id: "n3",
+              label: "IMDSv1Token",
+              sub: "STS Credential",
+              arn: `arn:aws:sts::${acct}:assumed-role/AdminInstanceRole/i-${idx}`,
+              kind: "pivot",
+              action: "sts:GetSessionToken",
+              mitreId: "T1550.001 · Application Access Token",
+              tip: "Restrict metadata hop limit to 1 and alert on anomalous role sessions."
+            });
+          }
+          nodes.push({
+            id: "target",
+            label: "AdminInstanceRole",
+            sub: "Crown Jewel",
+            arn: `arn:aws:iam::${acct}:role/AdminInstanceRole`,
+            kind: "target",
+            action: "AdministratorAccess",
+            mitreId: "T1098 · Account Manipulation",
+            tip: "Attach a Permissions Boundary capping maximum effective privileges."
+          });
+
+          const edgeLabels = ["Attaches", "Binds Profile", "Queries IMDS", "Assumes"];
+          const edges = [];
+          for (let i = 0; i < nodes.length - 1; i++) {
+            edges.push({
+              from: nodes[i].id,
+              to: nodes[i + 1].id,
+              label: edgeLabels[i] || "Escalates",
+              attack: true,
+              severed: i === 1 // Sever PassRole -> Compute link in baseline
+            });
+          }
+          return {
+            nodes,
+            edges,
+            hops,
+            vulnSummary: `Identity ${env}-dev-${idx} chains wildcard iam:PassRole with EC2 provisioning across ${hops} hops to harvest AdminInstanceRole credentials.`,
+            safeSummary: `In baseline_${String(idx).padStart(3, "0")}, iam:PassRole is constrained to AppReadOnlyRole, severing compute-to-admin privilege escalation.`
+          };
+        }
+      },
+      {
+        category: "assumerole",
+        shortTag: "AssumeRole Pivot",
+        subtitle: "Cross-Account Trust Chain without ExternalId Guard",
+        mitre: "T1199 · Trusted Relationship",
+        target: "OrgSecurityAdmin",
+        policyFix: '"Condition": {"StringEquals": {"sts:ExternalId": "cs-guard-9921"}, "Bool": {"aws:MultiFactorAuthPresent": "true"}}',
+        buildGraph: (idx, acct, env) => {
+          const hops = (idx % 3) + 2;
+          const extAcct = String(Number(acct) + 111111111111).slice(0, 12);
+          const nodes = [
+            {
+              id: "n0",
+              label: `partner-${idx}`,
+              sub: "External Principal",
+              arn: `arn:aws:iam::${extAcct}:role/VendorConnector-${idx}`,
+              kind: "entry",
+              action: "sts:AssumeRole",
+              mitreId: "T1199 · Trusted Relationship",
+              tip: "Require a unique sts:ExternalId condition on every cross-account trust."
+            },
+            {
+              id: "n1",
+              label: `AuditBridge-${idx}`,
+              sub: "IAM Role",
+              arn: `arn:aws:iam::${acct}:role/${env}-AuditBridge-${idx}`,
+              kind: "pivot",
+              action: "sts:AssumeRole (No MFA)",
+              mitreId: "T1550.001 · App Access Token",
+              tip: "Enforce aws:MultiFactorAuthPresent=true and source IP conditions."
+            }
+          ];
+          if (hops >= 3) {
+            nodes.push({
+              id: "n2",
+              label: `OpsHopRole-${idx}`,
+              sub: "Transit Role",
+              arn: `arn:aws:iam::${acct}:role/OpsTransit-${idx}`,
+              kind: "pivot",
+              action: "iam:UpdateAssumeRolePolicy",
+              mitreId: "T1098.003 · Additional Cloud Roles",
+              tip: "Deny trust-policy mutation permissions to non-breakglass identities."
+            });
+          }
+          if (hops === 4) {
+            nodes.push({
+              id: "n3",
+              label: "BillingKMSKey",
+              sub: "KMS Grant",
+              arn: `arn:aws:kms:us-east-1:${acct}:key/9f2c-${String(idx).padStart(3, "0")}`,
+              kind: "pivot",
+              action: "kms:Decrypt",
+              mitreId: "T1552 · Unsecured Credentials",
+              tip: "Scope KMS key policies strictly to service-linked principals."
+            });
+          }
+          nodes.push({
+            id: "target",
+            label: "OrgSecurityAdmin",
+            sub: "Crown Jewel",
+            arn: `arn:aws:iam::${acct}:role/OrgSecurityAdmin`,
+            kind: "target",
+            action: "organizations:*",
+            mitreId: "T1078.004 · Valid Cloud Accounts",
+            tip: "Isolate organization root roles using AWS Organizations SCPs."
+          });
+
+          const edgeLabels = ["AssumeRole", "Chains Trust", "Decrypts Secret", "Escalates"];
+          const edges = [];
+          for (let i = 0; i < nodes.length - 1; i++) {
+            edges.push({
+              from: nodes[i].id,
+              to: nodes[i + 1].id,
+              label: edgeLabels[i] || "Assumes",
+              attack: true,
+              severed: i === 0
+            });
+          }
+          return {
+            nodes,
+            edges,
+            hops,
+            vulnSummary: `Overly broad trust policy on AuditBridge-${idx} permits unauthenticated sts:AssumeRole chaining (${hops} hops) into OrgSecurityAdmin.`,
+            safeSummary: `In baseline_${String(idx).padStart(3, "0")}, enforcing sts:ExternalId and MFA conditions blocks external role assumption at hop 1.`
+          };
+        }
+      },
+      {
+        category: "lambda",
+        shortTag: "Lambda Code Hijack",
+        subtitle: "Serverless Function Code Injection & Secret Exfiltration",
+        mitre: "T1648 · Serverless Execution",
+        target: "ProdSecretsVault",
+        policyFix: '"Action": "lambda:UpdateFunctionCode", "Effect": "Deny", "Condition": {"StringNotEquals": {"lambda:CodeSigningConfigArn": "..."}}',
+        buildGraph: (idx, acct, env) => {
+          const hops = (idx % 3) + 2;
+          const nodes = [
+            {
+              id: "n0",
+              label: `ci-runner-${idx}`,
+              sub: "Service User",
+              arn: `arn:aws:iam::${acct}:user/${env}-ci-deploy-${idx}`,
+              kind: "entry",
+              action: "lambda:UpdateFunctionCode",
+              mitreId: "T1078.004 · Valid Cloud Accounts",
+              tip: "Separate artifact upload permissions from live Lambda code deployment."
+            },
+            {
+              id: "n1",
+              label: `etl-worker-${idx}`,
+              sub: "AWS Lambda",
+              arn: `arn:aws:lambda:us-east-1:${acct}:function:${env}-etl-${idx}`,
+              kind: "pivot",
+              action: "lambda:InvokeFunction",
+              mitreId: "T1648 · Serverless Execution",
+              tip: "Enable AWS Signer cryptographic code-signing verification."
+            }
+          ];
+          if (hops >= 3) {
+            nodes.push({
+              id: "n2",
+              label: `LambdaExecRole-${idx}`,
+              sub: "Execution Role",
+              arn: `arn:aws:iam::${acct}:role/LambdaPrivilegedExec-${idx}`,
+              kind: "pivot",
+              action: "secretsmanager:GetSecretValue",
+              mitreId: "T1555 · Credentials from Password Stores",
+              tip: "Replace wildcard SecretsManager access with single-secret resource ARNs."
+            });
+          }
+          if (hops === 4) {
+            nodes.push({
+              id: "n3",
+              label: "MasterDBToken",
+              sub: "RDS Credential",
+              arn: `arn:aws:rds:us-east-1:${acct}:db:${env}-core-cluster`,
+              kind: "pivot",
+              action: "rds-db:connect",
+              mitreId: "T1021 · Remote Services",
+              tip: "Use short-lived IAM database authentication tokens."
+            });
+          }
+          nodes.push({
+            id: "target",
+            label: "ProdSecretsVault",
+            sub: "Crown Jewel",
+            arn: `arn:aws:secretsmanager:us-east-1:${acct}:secret:prod/root-${idx}`,
+            kind: "target",
+            action: "secretsmanager:*",
+            mitreId: "T1530 · Data from Cloud Storage",
+            tip: "Apply resource-based deny policies to block non-runtime secret reads."
+          });
+
+          const edgeLabels = ["Injects Zip", "Executes As", "Reads Token", "Exfiltrates"];
+          const edges = [];
+          for (let i = 0; i < nodes.length - 1; i++) {
+            edges.push({
+              from: nodes[i].id,
+              to: nodes[i + 1].id,
+              label: edgeLabels[i] || "Accesses",
+              attack: true,
+              severed: i === 0
+            });
+          }
+          return {
+            nodes,
+            edges,
+            hops,
+            vulnSummary: `Unrestricted lambda:UpdateFunctionCode on ${env}-etl-${idx} lets a CI identity inject arbitrary code and dump ProdSecretsVault in ${hops} hops.`,
+            safeSummary: `In baseline_${String(idx).padStart(3, "0")}, mandatory AWS Signer verification and scoped execution roles neutralize serverless code injection.`
+          };
+        }
+      },
+      {
+        category: "policy",
+        shortTag: "Policy Version Esc.",
+        subtitle: "IAM CreatePolicyVersion Self-Escalation to Administrator",
+        mitre: "T1098.001 · Additional Cloud Credentials",
+        target: "FullAccountAdmin",
+        policyFix: '"Action": ["iam:CreatePolicyVersion", "iam:SetDefaultPolicyVersion"], "Effect": "Deny"',
+        buildGraph: (idx, acct, env) => {
+          const hops = (idx % 3) + 2;
+          const nodes = [
+            {
+              id: "n0",
+              label: `support-${idx}`,
+              sub: "IAM User",
+              arn: `arn:aws:iam::${acct}:user/${env}-support-${idx}`,
+              kind: "entry",
+              action: "iam:CreatePolicyVersion",
+              mitreId: "T1078.004 · Valid Cloud Accounts",
+              tip: "Never grant iam:CreatePolicyVersion on customer-managed policies."
+            },
+            {
+              id: "n1",
+              label: `CustomPolicy-${idx}`,
+              sub: "IAM Policy v2",
+              arn: `arn:aws:iam::${acct}:policy/${env}-SupportBoundary-${idx}`,
+              kind: "pivot",
+              action: "SetAsDefault = true",
+              mitreId: "T1098 · Account Manipulation",
+              tip: "Enforce IAM Access Analyzer checks on every policy version update."
+            }
+          ];
+          if (hops >= 3) {
+            nodes.push({
+              id: "n2",
+              label: `WildcardGrant-${idx}`,
+              sub: "Policy Statement",
+              arn: `arn:aws:iam::${acct}:policy/ElevatedWildcard-${idx}`,
+              kind: "pivot",
+              action: "Action: *, Resource: *",
+              mitreId: "T1484.002 · Cloud Trust Modification",
+              tip: "Block Action:* statements via Service Control Policies."
+            });
+          }
+          if (hops === 4) {
+            nodes.push({
+              id: "n3",
+              label: "CloudTrailGuard",
+              sub: "Audit Control",
+              arn: `arn:aws:cloudtrail:us-east-1:${acct}:trail/org-audit`,
+              kind: "pivot",
+              action: "cloudtrail:StopLogging",
+              mitreId: "T1562.008 · Disable Cloud Logs",
+              tip: "Protect organization trails with immutable S3 Object Lock."
+            });
+          }
+          nodes.push({
+            id: "target",
+            label: "FullAccountAdmin",
+            sub: "Crown Jewel",
+            arn: `arn:aws:iam::aws:policy/AdministratorAccess`,
+            kind: "target",
+            action: "*:*",
+            mitreId: "T1098.001 · Additional Credentials",
+            tip: "Enforce mandatory permissions boundaries across all IAM principals."
+          });
+
+          const edgeLabels = ["Creates v2", "Activates", "Bypasses", "Grants Admin"];
+          const edges = [];
+          for (let i = 0; i < nodes.length - 1; i++) {
+            edges.push({
+              from: nodes[i].id,
+              to: nodes[i + 1].id,
+              label: edgeLabels[i] || "Escalates",
+              attack: true,
+              severed: i === 0
+            });
+          }
+          return {
+            nodes,
+            edges,
+            hops,
+            vulnSummary: `Principal ${env}-support-${idx} exploits iam:CreatePolicyVersion with SetAsDefault=true to rewrite its own permissions into FullAccountAdmin.`,
+            safeSummary: `In baseline_${String(idx).padStart(3, "0")}, policy version mutation is explicitly denied and guarded by an IAM Permissions Boundary.`
+          };
+        }
+      },
+      {
+        category: "lambda",
+        shortTag: "SSM + CloudFormation",
+        subtitle: "CloudFormation Stack Service-Role Privilege Pivot",
+        mitre: "T1059 · Command & Scripting Interpreter",
+        target: "InfraDeployAdmin",
+        policyFix: '"Action": "iam:PassRole", "Resource": "arn:aws:iam::*:role/CFN-Scoped-Role", "Condition": {"StringEquals": {"iam:PassedToService": "cloudformation.amazonaws.com"}}',
+        buildGraph: (idx, acct, env) => {
+          const hops = (idx % 3) + 2;
+          const nodes = [
+            {
+              id: "n0",
+              label: `ops-bot-${idx}`,
+              sub: "IAM User",
+              arn: `arn:aws:iam::${acct}:user/${env}-ops-bot-${idx}`,
+              kind: "entry",
+              action: "cloudformation:CreateStack",
+              mitreId: "T1078.004 · Valid Cloud Accounts",
+              tip: "Restrict CloudFormation stack creation to approved template S3 buckets."
+            },
+            {
+              id: "n1",
+              label: `cfn-stack-${idx}`,
+              sub: "CFN Stack",
+              arn: `arn:aws:cloudformation:us-east-1:${acct}:stack/escalation-${idx}`,
+              kind: "pivot",
+              action: "iam:PassRole (CFN)",
+              mitreId: "T1548 · Abuse Elevation Control",
+              tip: "Bind CFN service roles to least-privilege resource prefixes."
+            }
+          ];
+          if (hops >= 3) {
+            nodes.push({
+              id: "n2",
+              label: `ssm-fleet-${idx}`,
+              sub: "Systems Manager",
+              arn: `arn:aws:ssm:us-east-1:${acct}:managed-instance/mi-${idx}`,
+              kind: "pivot",
+              action: "ssm:SendCommand",
+              mitreId: "T1059 · Command & Scripting",
+              tip: "Restrict SSM RunCommand documents to signed, read-only playbooks."
+            });
+          }
+          if (hops === 4) {
+            nodes.push({
+              id: "n3",
+              label: "RootParamStore",
+              sub: "SSM SecureString",
+              arn: `arn:aws:ssm:us-east-1:${acct}:parameter/${env}/root-key`,
+              kind: "pivot",
+              action: "ssm:GetParametersByPath",
+              mitreId: "T1552.001 · Credentials in Files",
+              tip: "Encrypt parameters with dedicated KMS CMKs and strict path ACLs."
+            });
+          }
+          nodes.push({
+            id: "target",
+            label: "InfraDeployAdmin",
+            sub: "Crown Jewel",
+            arn: `arn:aws:iam::${acct}:role/InfraDeployAdmin`,
+            kind: "target",
+            action: "AdministratorAccess",
+            mitreId: "T1098 · Account Manipulation",
+            tip: "Require multi-party approval for privileged infrastructure stacks."
+          });
+
+          const edgeLabels = ["Deploys Stack", "Executes SSM", "Reads Param", "Escalates"];
+          const edges = [];
+          for (let i = 0; i < nodes.length - 1; i++) {
+            edges.push({
+              from: nodes[i].id,
+              to: nodes[i + 1].id,
+              label: edgeLabels[i] || "Escalates",
+              attack: true,
+              severed: i === 0
+            });
+          }
+          return {
+            nodes,
+            edges,
+            hops,
+            vulnSummary: `Passing an over-privileged service role to CloudFormation stack cfn-stack-${idx} enables ${hops}-hop infrastructure takeover.`,
+            safeSummary: `In baseline_${String(idx).padStart(3, "0")}, CloudFormation service roles are scoped to non-IAM resource types, blocking escalation.`
+          };
+        }
+      }
+    ];
+
+    // Build all 160 deterministic cases (synthetic_000 .. synthetic_159)
+    const ALL_CASES = Array.from({ length: 160 }, (_, idx) => {
+      const pad = String(idx).padStart(3, "0");
+      const tpl = ARCHETYPE_TEMPLATES[idx % ARCHETYPE_TEMPLATES.length];
+      const envs = ["prod", "staging", "core", "shared"];
+      const env = envs[idx % envs.length];
+      const acct = String(410283910000 + idx * 7919).slice(0, 12);
+      const graph = tpl.buildGraph(idx, acct, env);
+
+      // Deterministic realistic risk scores (8.2 to 9.9 vulnerable, 0.8 to 1.8 baseline)
+      const vulnScore = (8.2 + ((idx * 7) % 18) / 10).toFixed(1);
+      const safeScore = (0.8 + ((idx * 3) % 11) / 10).toFixed(1);
+
+      return {
+        id: idx,
+        pad,
+        synthName: `synthetic_${pad}`,
+        baseName: `baseline_${pad}`,
+        category: tpl.category,
+        shortTag: tpl.shortTag,
+        subtitle: tpl.subtitle,
+        mitre: tpl.mitre,
+        target: tpl.target,
+        policyFix: tpl.policyFix,
+        vulnScore,
+        safeScore,
+        ...graph
+      };
+    });
+
+    // =========================================================================
+    // STATE & FILTERING HANDLERS
+    // =========================================================================
+    let currentCaseId = 0;
+    let isRemediated = false;
+    let selectedNodeId = "n1";
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    function getFilteredCases() {
+      const q = searchQuery.trim().toLowerCase();
+      return ALL_CASES.filter(c => {
+        const matchesCat = activeCategory === "all" || c.category === activeCategory;
+        if (!matchesCat) return false;
+        if (!q) return true;
+        return (
+          c.pad.includes(q) ||
+          c.synthName.includes(q) ||
+          c.baseName.includes(q) ||
+          c.shortTag.toLowerCase().includes(q) ||
+          c.subtitle.toLowerCase().includes(q) ||
+          c.mitre.toLowerCase().includes(q) ||
+          c.target.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function populateDropdown() {
+      const select = document.getElementById("caseSelectDropdown");
+      const filtered = getFilteredCases();
+      select.innerHTML = "";
+
+      if (filtered.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = currentCaseId;
+        opt.textContent = "No matching cases (0 / 160)";
+        select.appendChild(opt);
+        return;
+      }
+
+      filtered.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.synthName} — ${c.shortTag} (${c.hops} hops)`;
+        if (c.id === currentCaseId) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      // If current case was filtered out, jump to first matching case
+      if (!filtered.some(c => c.id === currentCaseId)) {
+        selectCaseById(filtered[0].id, false);
+      }
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll(".cat-pill").forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = active
+          ? "cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#1E2230] text-[#F8FAFC] border border-white/10"
+          : "cat-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent";
+      });
+      populateDropdown();
+      renderAll();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val;
+      populateDropdown();
+      renderAll();
+    }
+
+    function selectCaseById(id, syncDropdown = true) {
+      if (id < 0 || id >= ALL_CASES.length) return;
+      currentCaseId = id;
+      const c = ALL_CASES[currentCaseId];
+      selectedNodeId = c.nodes[1] ? c.nodes[1].id : c.nodes[0].id;
+      if (syncDropdown) {
+        const select = document.getElementById("caseSelectDropdown");
+        if (select) select.value = String(id);
+      }
+      renderAll();
+    }
+
+    function stepCase(delta) {
+      const filtered = getFilteredCases();
+      if (filtered.length === 0) return;
+      const idxInFiltered = filtered.findIndex(c => c.id === currentCaseId);
+      const nextIdx = idxInFiltered === -1
+        ? 0
+        : (idxInFiltered + delta + filtered.length) % filtered.length;
+      selectCaseById(filtered[nextIdx].id);
+    }
+
+    function randomCase() {
+      const filtered = getFilteredCases();
+      const pool = filtered.length > 1 ? filtered.filter(c => c.id !== currentCaseId) : ALL_CASES;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      selectCaseById(pick.id);
+    }
+
+    function setRemediated(val) {
+      isRemediated = val;
+      renderAll();
+    }
+
+    function toggleRemediated() {
+      isRemediated = !isRemediated;
+      renderAll();
+    }
+
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      renderGraph();
+      renderNodeDetailBar();
+    }
+
+    function renderAll() {
+      const sc = ALL_CASES[currentCaseId];
+
+      // Update Vulnerable vs. Baseline Toggle Labels & Styles
+      const btnVuln = document.getElementById("btn-vuln");
+      const btnSafe = document.getElementById("btn-safe");
+      btnVuln.textContent = sc.synthName;
+      btnSafe.textContent = sc.baseName;
+
+      if (!isRemediated) {
+        btnVuln.className = "px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-rose-500/15 text-rose-400 border border-rose-500/30 font-mono";
+        btnSafe.className = "px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent font-mono";
+      } else {
+        btnVuln.className = "px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-[#8E96AA] hover:text-[#F8FAFC] border border-transparent font-mono";
+        btnSafe.className = "px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono";
+      }
+
+      // Update Canvas Top Bar
+      const filePill = document.getElementById("caseFilePill");
+      filePill.textContent = isRemediated ? `${sc.baseName}.json` : `${sc.synthName}.json`;
+      filePill.className = isRemediated
+        ? "px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono text-[11px]"
+        : "px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-mono text-[11px]";
+
+      document.getElementById("scenarioSubtitle").textContent = sc.subtitle;
+      document.getElementById("graphStatsTag").textContent = `${sc.nodes.length} Nodes · ${sc.edges.length} Edges`;
+
+      // Update Right Summary Card
+      const scoreEl = document.getElementById("riskScoreDisplay");
+      const badgeEl = document.getElementById("riskBadgeDisplay");
+      const hopsEl = document.getElementById("hopsDisplay");
+      const targetEl = document.getElementById("targetDisplay");
+      const mitreEl = document.getElementById("mitreDisplay");
+      const summaryEl = document.getElementById("summaryExplanation");
+      const actionBtn = document.getElementById("remediateActionBtn");
+      const actionLabel = document.getElementById("remediateActionLabel");
+
+      document.getElementById("caseCounterTag").textContent = `Case ${sc.pad} / 159`;
+      document.getElementById("pairFilesDisplay").textContent = `${sc.synthName} ↔ ${sc.baseName}`;
+      document.getElementById("policyFixDisplay").textContent = sc.policyFix;
+
+      targetEl.textContent = sc.target;
+      mitreEl.textContent = sc.mitre.split(" · ")[0];
+
+      if (!isRemediated) {
+        scoreEl.textContent = sc.vulnScore;
+        scoreEl.className = "text-4xl font-extrabold tracking-tight text-rose-400";
+        badgeEl.textContent = "Critical";
+        badgeEl.className = "ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30";
+        hopsEl.textContent = `${sc.hops} Hops`;
+        hopsEl.className = "font-mono font-semibold text-[#F8FAFC]";
+        summaryEl.textContent = sc.vulnSummary;
+
+        actionBtn.className = "w-full py-3.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center space-x-2 bg-sky-400 hover:bg-sky-300 text-[#090A0F] shadow-lg shadow-sky-400/10";
+        actionLabel.textContent = `Compare with ${sc.baseName}`;
+      } else {
+        scoreEl.textContent = sc.safeScore;
+        scoreEl.className = "text-4xl font-extrabold tracking-tight text-emerald-400";
+        badgeEl.textContent = "Hardened";
+        badgeEl.className = "ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        hopsEl.textContent = "0 Paths (Blocked)";
+        hopsEl.className = "font-mono font-semibold text-emerald-400";
+        summaryEl.textContent = sc.safeSummary;
+
+        actionBtn.className = "w-full py-3.5 px-4 rounded-xl font-semibold text-sm transition-all flex items-center justify-center space-x-2 bg-[#161923] hover:bg-[#1E2230] text-[#F8FAFC] border hairline";
+        actionLabel.textContent = `Inspect ${sc.synthName}`;
+      }
+
+      renderGraph();
+      renderNodeDetailBar();
+    }
+
+    function computeLayoutPositions(nodes) {
+      // Evenly distribute 3, 4, or 5 nodes horizontally across 780x360 SVG canvas
+      const count = nodes.length;
+      const padX = count === 5 ? 78 : count === 4 ? 95 : 130;
+      const spanX = 780 - padX * 2;
+      return nodes.map((n, i) => {
+        const x = Math.round(padX + (spanX * i) / Math.max(1, count - 1));
+        // Subtle vertical wave on intermediate nodes for crisp readability
+        const y = i === 0 || i === count - 1 ? 185 : i % 2 === 1 ? 130 : 230;
+        return { ...n, x, y };
+      });
+    }
+
+    function renderGraph() {
+      const sc = ALL_CASES[currentCaseId];
+      const edgesGroup = document.getElementById("edgesGroup");
+      const nodesGroup = document.getElementById("nodesGroup");
+      edgesGroup.innerHTML = "";
+      nodesGroup.innerHTML = "";
+
+      const positionedNodes = computeLayoutPositions(sc.nodes);
+      const nodeMap = {};
+      positionedNodes.forEach(n => (nodeMap[n.id] = n));
+
+      // Render Edges
+      sc.edges.forEach(edge => {
+        const s = nodeMap[edge.from];
+        const t = nodeMap[edge.to];
+        const isSevered = isRemediated && edge.severed;
+        const isCrimson = !isRemediated && edge.attack;
+
+        const stroke = isSevered ? "#10B981" : isCrimson ? "#F43F5E" : "#334155";
+        const marker = isSevered ? "url(#arrow-emerald)" : isCrimson ? "url(#arrow-crimson)" : "url(#arrow-muted)";
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", s.x);
+        line.setAttribute("y1", s.y);
+        line.setAttribute("x2", t.x);
+        line.setAttribute("y2", t.y);
+        line.setAttribute("stroke", stroke);
+        line.setAttribute("stroke-width", isCrimson ? "2.4" : "1.8");
+        if (isCrimson) {
+          line.setAttribute("class", "edge-pulse");
+        } else if (isSevered) {
+          line.setAttribute("stroke-dasharray", "4 4");
+        }
+        line.setAttribute("marker-end", marker);
+        edgesGroup.appendChild(line);
+
+        // Edge pill label
+        const mx = (s.x + t.x) / 2;
+        const my = (s.y + t.y) / 2 - 12;
+        const textVal = isSevered ? "Blocked" : edge.label;
+        const pillW = Math.max(62, textVal.length * 6.8 + 14);
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", mx - pillW / 2);
+        rect.setAttribute("y", my - 10);
+        rect.setAttribute("width", pillW);
+        rect.setAttribute("height", 20);
+        rect.setAttribute("rx", 6);
+        rect.setAttribute("fill", "#11131A");
+        rect.setAttribute("stroke", isSevered ? "rgba(16,185,129,0.4)" : isCrimson ? "rgba(244,63,94,0.4)" : "rgba(255,255,255,0.08)");
+        edgesGroup.appendChild(rect);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", mx);
+        label.setAttribute("y", my + 3);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("fill", isSevered ? "#34D399" : isCrimson ? "#FDA4AF" : "#8E96AA");
+        label.setAttribute("font-size", "10");
+        label.setAttribute("font-family", "JetBrains Mono, monospace");
+        label.textContent = textVal;
+        edgesGroup.appendChild(label);
+      });
+
+      // Render Nodes
+      positionedNodes.forEach(node => {
+        const isSelected = node.id === selectedNodeId;
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
+        g.setAttribute("class", "cursor-pointer graph-node");
+        g.onclick = () => selectNode(node.id);
+
+        let accent = "#38BDF8";
+        if (node.kind === "pivot") accent = isRemediated ? "#10B981" : "#F59E0B";
+        if (node.kind === "target") accent = isRemediated ? "#10B981" : "#F43F5E";
+
+        if (isSelected) {
+          const selRing = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          selRing.setAttribute("r", "30");
+          selRing.setAttribute("fill", "none");
+          selRing.setAttribute("stroke", "#F8FAFC");
+          selRing.setAttribute("stroke-width", "1.5");
+          selRing.setAttribute("stroke-dasharray", "3 3");
+          g.appendChild(selRing);
+        }
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("r", "23");
+        circle.setAttribute("fill", "#11131A");
+        circle.setAttribute("stroke", accent);
+        circle.setAttribute("stroke-width", "2.2");
+        g.appendChild(circle);
+
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("r", "5");
+        dot.setAttribute("fill", accent);
+        g.appendChild(dot);
+
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        title.setAttribute("y", "40");
+        title.setAttribute("text-anchor", "middle");
+        title.setAttribute("fill", "#F8FAFC");
+        title.setAttribute("font-size", "11.5");
+        title.setAttribute("font-weight", "600");
+        title.setAttribute("font-family", "Plus Jakarta Sans, sans-serif");
+        title.textContent = node.label;
+        g.appendChild(title);
+
+        const sub = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        sub.setAttribute("y", "54");
+        sub.setAttribute("text-anchor", "middle");
+        sub.setAttribute("fill", "#8E96AA");
+        sub.setAttribute("font-size", "10");
+        sub.setAttribute("font-family", "JetBrains Mono, monospace");
+        sub.textContent = node.sub;
+        g.appendChild(sub);
+
+        nodesGroup.appendChild(g);
+      });
+    }
+
+    function renderNodeDetailBar() {
+      const sc = ALL_CASES[currentCaseId];
+      const node = sc.nodes.find(n => n.id === selectedNodeId) || sc.nodes[0];
+      const bar = document.getElementById("nodeDetailBar");
+
+      bar.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-sm text-[#F8FAFC]">${node.label}</span>
+            <code class="px-2 py-0.5 rounded bg-[#090A0F] border hairline font-mono text-[11px] text-sky-400">${node.action}</code>
+            <span class="font-mono text-[11px] text-[#8E96AA]">${node.mitreId}</span>
+          </div>
+          <div class="font-mono text-[11px] text-[#8E96AA] truncate">${node.arn}</div>
+          <p class="text-xs text-[#8E96AA]">
+            <span class="text-emerald-400 font-medium">Remediation:</span> ${node.tip}
+          </p>
+        </div>
+      `;
+    }
+
+    // Keyboard shortcuts (Left/Right arrows when not typing in search)
+    window.addEventListener("keydown", e => {
+      if (document.activeElement && document.activeElement.id === "caseSearchInput") return;
+      if (e.key === "ArrowLeft") stepCase(-1);
+      if (e.key === "ArrowRight") stepCase(1);
+    });
+
+    // Initialize all 160 cases on DOMContentLoaded
+    window.addEventListener("DOMContentLoaded", () => {
+      populateDropdown();
+      renderAll();
+    });
+  
+    // =========================================================================
+    // BACKEND-POWERED THREAT INTELLIGENCE DASHBOARD
+    // =========================================================================
+    let latestThreatIntel = null;
+    let latestNavigatorLayer = null;
+
+    const intelEl = id => document.getElementById(id);
+    function intelNode(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      return el;
+    }
+    function clearIntel(id) { intelEl(id).replaceChildren(); }
+    function renderIntelEmpty(id, message) {
+      clearIntel(id);
+      intelEl(id).appendChild(intelNode("p", "text-xs text-[#8E96AA]", message));
+    }
+    function renderIntelMetrics(data) {
+      const metrics = [
+        ["Attack paths", data.paths.length],
+        ["Security findings", data.findings.length],
+        ["Synthetic alerts", (data.threat_intel.synthetic_alerts || []).length],
+        ["Techniques mapped", data.threat_intel.finding_enrichment?.technique_count ?? (data.threat_intel.attack_heatmap.rows || []).filter(x => x.path_count > 0).length]
+      ];
+      const host = intelEl("intelMetricCards");
+      host.replaceChildren();
+      metrics.forEach(([label, value]) => {
+        const card = intelNode("div", "bg-[#11131A] border hairline rounded-xl p-4");
+        card.append(intelNode("div", "text-2xl font-extrabold text-[#F8FAFC]", value));
+        card.append(intelNode("div", "mt-1 text-[10px] uppercase tracking-wider text-[#8E96AA]", label));
+        host.append(card);
+      });
+    }
+    function renderIntelActors(items) {
+      const host = intelEl("intelActors"); host.replaceChildren();
+      const grouped = new Map();
+      (items || []).forEach(item => (item.actor_matches || []).forEach(match => {
+        const key = match.group;
+        if (!grouped.has(key)) grouped.set(key, {group:key, aliases:match.aliases||[], matched:new Set(), paths:new Set(), best:0});
+        const row=grouped.get(key);
+        (match.matched||[]).forEach(t=>row.matched.add(t));
+        row.paths.add(item.path_index);
+        row.best=Math.max(row.best,Number(match.path_coverage||0));
+      }));
+      const rows=[...grouped.values()].sort((a,b)=>b.paths.size-a.paths.size || b.best-a.best || a.group.localeCompare(b.group));
+      if (!rows.length) return renderIntelEmpty("intelActors", "No ATT&CK group technique overlap was identified for the selected environment.");
+      const note=intelNode("p","text-[10px] text-[#8E96AA] mb-3","Each group appears once. Matching ATT&CK techniques indicate behavioral overlap only; they do not identify an actor operating in this environment.");
+      host.append(note);
+      rows.slice(0,8).forEach(item => {
+        const wrap=intelNode("div","rounded-lg bg-[#090A0F] border hairline p-3");
+        const head=intelNode("div","flex flex-wrap items-center justify-between gap-2");
+        head.append(intelNode("div","text-xs font-semibold text-sky-300",item.group));
+        head.append(intelNode("span","text-[10px] text-[#8E96AA]",`${item.paths.size} distinct path(s) overlap`));
+        wrap.append(head);
+        if(item.aliases.length) wrap.append(intelNode("p","text-[10px] text-[#8E96AA] mt-1",`Aliases: ${item.aliases.slice(0,4).join(", ")}`));
+        wrap.append(intelNode("p","text-[11px] text-[#CBD5E1] mt-2",`Overlapping techniques: ${[...item.matched].sort().join(", ")}`));
+        host.append(wrap);
+      });
+    }
+    function renderIntelGuidance(items) {
+      const host = intelEl("intelGuidance"); host.replaceChildren();
+      if (!items.length) return renderIntelEmpty("intelGuidance", "No finding- or path-specific monitoring guidance is available.");
+      const grouped=new Map();
+      (items||[]).forEach(item=>{
+        const events=[...new Set(item.events_to_monitor||[])].sort();
+        const key=`${item.log_source||"Cloud audit telemetry"}|${events.join("|")}`;
+        if(!grouped.has(key)) grouped.set(key,{source:item.log_source||"Cloud audit telemetry",events,items:[]});
+        grouped.get(key).items.push(item);
+      });
+      [...grouped.values()].slice(0,10).forEach(group=>{
+        const wrap=intelNode("article","intel-guidance-card");
+        const head=intelNode("div","flex flex-wrap items-center justify-between gap-2");
+        head.append(intelNode("h4","text-sm font-semibold text-[#F8FAFC]",group.source));
+        head.append(intelNode("span","text-[10px] text-[#8E96AA]",`${group.items.length} correlated signal(s)`));
+        wrap.append(head);
+        const events=intelNode("div","intel-event-chips");
+        group.events.forEach(event=>events.append(intelNode("span","",event)));
+        wrap.append(events);
+        const rules=[...new Set(group.items.map(x=>x.rule).filter(Boolean))];
+        const pathCount=new Set(group.items.filter(x=>x.path_index!=null).map(x=>x.path_index)).size;
+        if(rules.length) wrap.append(intelNode("p","text-[10px] text-[#94A3B8] mt-3",`Related detections: ${rules.join(" · ")}`));
+        if(pathCount) wrap.append(intelNode("p","text-[10px] text-[#94A3B8] mt-1",`Relevant to ${pathCount} distinct path(s)`));
+        wrap.append(intelNode("p","text-[11px] text-[#8E96AA] mt-2",group.items[0].why||group.items[0].signals?.join(" • ")||"Correlate actor, scope, time and operation outcome."));
+        host.append(wrap);
+      });
+    }
+    function renderIntelAlerts(items) {
+      const host = intelEl("intelAlerts"); host.replaceChildren();
+      if (!items.length) return renderIntelEmpty("intelAlerts", "No synthetic events triggered the current demonstration rules.");
+      const grouped=new Map();
+      (items||[]).forEach(alert=>{
+        const key=`${alert.severity||"medium"}|${alert.event_name||"Unknown event"}|${(alert.reasons||[]).join("|")}`;
+        if(!grouped.has(key)) grouped.set(key,{...alert,paths:new Set()});
+        if(alert.path_index!=null) grouped.get(key).paths.add(alert.path_index);
+      });
+      [...grouped.values()].slice(0,15).forEach(alert => {
+        const wrap = intelNode("div", "intel-guidance-card");
+        const severity = alert.severity === "high" ? "text-rose-300" : "text-amber-300";
+        const head=intelNode("div","flex flex-wrap justify-between gap-2 items-center");
+        head.append(intelNode("div",`text-xs font-semibold ${severity}`,`${String(alert.severity||"medium").toUpperCase()} · ${alert.event_name}`));
+        if(alert.paths.size) head.append(intelNode("span","text-[10px] text-[#8E96AA]",`${alert.paths.size} related path(s)`));
+        wrap.append(head);
+        (alert.reasons||[]).forEach(reason => wrap.append(intelNode("p", "text-[11px] text-[#8E96AA] mt-2", reason)));
+        host.append(wrap);
+      });
+    }
+    function renderIntelHeatmap(rows, findingTechniques=[]) {
+      const host = intelEl("intelHeatmap"); host.replaceChildren();
+      const counts = new Map(findingTechniques.map(item => [item.technique_id, item.finding_count || 0]));
+      const visible = rows.map(row => ({...row, finding_count: counts.get(row.technique_id) || 0}))
+        .filter(row => row.path_count > 0 || row.finding_count > 0)
+        .sort((a,b) => (b.path_count+b.finding_count)-(a.path_count+a.finding_count));
+      visible.forEach(row => {
+        const tr = document.createElement("tr"); tr.className = "border-b border-white/[0.05]";
+        [row.technique_id + " · " + row.technique, row.tactic, `${row.path_count} path(s) · ${row.finding_count} finding(s)`].forEach((v,i) => {
+          const td = intelNode("td", "py-2 pr-3 text-[#CBD5E1]", v);
+          if (i === 2) {
+            const intensity = Math.min(1, (row.path_count+row.finding_count) / Math.max(1, ...visible.map(x => x.path_count+x.finding_count)));
+            td.style.backgroundColor = `rgba(56,189,248,${0.08 + intensity * 0.35})`;
+            td.className += " font-mono";
+          }
+          tr.append(td);
+        });
+        host.append(tr);
+      });
+      if (!host.children.length) {
+        const tr=document.createElement("tr"), td=intelNode("td","py-3 text-[#8E96AA]","No ATT&CK mappings were produced from the selected findings or enumerated paths.");
+        td.colSpan=3; tr.append(td); host.append(tr);
+      }
+    }
+    function renderIntelFindings(items, correlatedGroups=[]) {
+      const host = intelEl("intelFindings"); host.replaceChildren();
+      if (!items.length) return renderIntelEmpty("intelFindings", "No findings were returned by the configured CloudSentinel security rules for this snapshot.");
+      const groups = correlatedGroups.length ? correlatedGroups : items.map(item => ({
+        resource:item.resource, category:item.category, severity:item.severity,
+        rules:[item.rule], descriptions:[item.description], evidence:[item.evidence],
+        recommendations:[item.recommendation], techniques:item.techniques||[]
+      }));
+      groups.slice(0,30).forEach(group => {
+        const card = intelNode("div", "rounded-lg bg-[#090A0F] border hairline p-3");
+        const sev = String(group.severity || "info").toLowerCase();
+        const color = sev === "critical" || sev === "high" ? "text-rose-300" : sev === "medium" ? "text-amber-300" : "text-sky-300";
+        card.append(intelNode("div", `font-semibold ${color}`, `${sev.toUpperCase()} · ${group.rules.length} correlated rule(s)`));
+        card.append(intelNode("p", "text-[11px] text-[#8E96AA] mt-1", `Affected resource: ${group.resource}`));
+        card.append(intelNode("div", "flex flex-wrap gap-1 mt-2", ""));
+        const ruleHost=card.lastChild;
+        group.rules.forEach(rule => ruleHost.append(intelNode("span","rounded-md px-2 py-1 bg-white/[0.06] text-[10px] text-sky-200",rule)));
+        (group.descriptions||[]).forEach(description => card.append(intelNode("p", "text-[#CBD5E1] mt-2", description)));
+        (group.evidence||[]).forEach(evidence => card.append(intelNode("p", "text-[#8E96AA] mt-1", `Evidence: ${evidence}`)));
+        (group.recommendations||[]).forEach(recommendation => card.append(intelNode("p", "text-sky-300 mt-1", `Suggested action: ${recommendation}`)));
+        if (group.techniques?.length) card.append(intelNode("p","text-[10px] text-[#8E96AA] mt-2",`ATT&CK context: ${group.techniques.join(", ")}`));
+        host.append(card);
+      });
+    }
+    function renderIntelPaths(paths, graph) {
+      const labels = new Map((graph?.nodes || []).map(n => [String(n.id), n.label || n.name || n.id]));
+      const host = intelEl("intelPathSummary"); host.replaceChildren();
+      const unique=[], seen=new Set();
+      (paths||[]).forEach(path=>{
+        const sig=(path.steps||[]).map(x=>`${x.source}|${x.target}|${x.kind||""}`).join(">");
+        if(!sig||seen.has(sig)) return;
+        seen.add(sig); unique.push(path);
+      });
+      if (!unique.length) return renderIntelEmpty("intelPathSummary", "No distinct evidence-backed paths were enumerated for this environment.");
+      const note=intelNode("p","text-[10px] text-[#8E96AA] mb-3",`${unique.length} distinct graph path(s). Shared identity and scope relationships are consolidated in the detailed investigation stage.`);
+      host.append(note);
+      unique.slice(0,6).forEach((path,i)=>{
+        const card=intelNode("div","intel-path-summary-card");
+        const title=intelNode("div","flex flex-wrap justify-between gap-2 items-center");
+        title.append(intelNode("b","text-xs text-[#F8FAFC]",`Path ${i+1}`));
+        title.append(intelNode("span","text-[10px] text-[#94A3B8]",`Heuristic risk ${path.risk??"N/A"}`));
+        card.append(title);
+        const chain=(path.nodes||[]).map(n=>labels.get(String(n))||String(n).split("/").filter(Boolean).pop()||String(n));
+        card.append(intelNode("p","text-[11px] text-sky-300 mt-2",chain.join("  →  ")));
+        host.append(card);
+      });
+      if(unique.length>6) host.append(intelNode("p","text-[10px] text-[#8E96AA] mt-2",`${unique.length-6} additional path(s) are available in Attack Path Analysis & Correlation.`));
+    }
+    function renderIntelAttackDetails(paths, graph) {
+      const labels = new Map((graph?.nodes || []).map(n => [String(n.id), n.label || n.name || n.id]));
+      const host = intelEl("intelAttackDetails"); host.replaceChildren();
+      const short = id => {
+        const raw=String(id??"");
+        if(labels.has(raw)) return String(labels.get(raw));
+        if(raw.startsWith("azure-principal:")) return "Azure principal · "+raw.slice(16,24)+"…";
+        const parts=raw.split("/").filter(Boolean);
+        return parts.length?parts[parts.length-1]:raw;
+      };
+      const unique=[], seen=new Set();
+      (paths||[]).forEach(path=>{
+        const steps=path.steps||[];
+        const sig=steps.map(x=>`${x.source}|${x.target}|${x.kind||""}`).join(">");
+        if(!sig || seen.has(sig)) return;
+        seen.add(sig); unique.push(path);
+      });
+      if (!unique.length) return renderIntelEmpty("intelAttackDetails", "No distinct evidence-backed attack paths were found for this environment.");
+      // Group paths sharing the same initial identity/privilege chain so common steps
+      // are described once and only the distinct reachable branches are repeated.
+      const groups=new Map();
+      unique.forEach((path,index)=>{
+        const steps=path.steps||[];
+        const prefix=steps.length>1?steps.slice(0,2):steps.slice(0,1);
+        const key=prefix.map(x=>`${x.source}|${x.target}|${x.kind||""}`).join(">");
+        if(!groups.has(key)) groups.set(key,{prefix,paths:[]});
+        groups.get(key).paths.push({path,index});
+      });
+      [...groups.values()].forEach((group,gidx)=>{
+        const card=intelNode("div","intel-path-group");
+        const head=intelNode("div","intel-path-group-head");
+        head.append(intelNode("div","text-sm font-semibold text-[#F8FAFC]",`Shared access chain ${gidx+1}`));
+        head.append(intelNode("span","text-[10px] text-[#8E96AA]",`${group.paths.length} distinct destination path(s)`));
+        card.append(head);
+        const shared=intelNode("div","intel-path-shared");
+        group.prefix.forEach((step,j)=>{
+          const row=intelNode("div","intel-path-shared-step");
+          row.append(intelNode("span","intel-path-stepnum",String(j+1)));
+          row.append(intelNode("div","min-w-0"));
+          row.lastChild.append(intelNode("b","text-xs text-sky-300",`${short(step.source)} → ${short(step.target)}`));
+          row.lastChild.append(intelNode("p","text-[10px] text-[#8E96AA] mt-1",`${step.kind||"relationship"} · ${step.action||step.label||"Graph relationship"} · ${step.technique||"No ATT&CK mapping"}`));
+          shared.append(row);
+        });
+        card.append(shared);
+        const branches=intelNode("div","intel-path-branches");
+        group.paths.forEach(({path,index})=>{
+          const steps=path.steps||[], branchSteps=steps.slice(group.prefix.length);
+          const branch=intelNode("article","intel-path-branch");
+          const bhead=intelNode("div","flex flex-wrap justify-between items-center gap-2");
+          bhead.append(intelNode("b","text-xs text-[#F8FAFC]",`Path ${index+1} · risk ${path.risk??"N/A"}`));
+          bhead.append(intelNode("span","text-[10px] text-[#8E96AA]",`${steps.length} relationship(s)`));
+          branch.append(bhead);
+          if(!branchSteps.length) branch.append(intelNode("p","text-[11px] text-[#8E96AA] mt-2","No additional destination branch beyond the shared chain."));
+          branchSteps.forEach(step=>{
+            const line=intelNode("div","intel-path-branch-step");
+            line.append(intelNode("span","text-sky-300",`${short(step.source)} → ${short(step.target)}`));
+            line.append(intelNode("p","text-[10px] text-[#8E96AA] mt-1",`${step.kind||"relationship"} · ${step.action||step.label||"Graph relationship"} · ${step.technique||"No ATT&CK mapping"}`));
+            if(step.evidence) line.append(intelNode("p","text-[10px] text-[#7c8799] mt-1",step.evidence));
+            branch.append(line);
+          });
+          branches.append(branch);
+        });
+        card.append(branches); host.append(card);
+      });
+    }
+    function renderIntelResourceCves(items) {
+      const host = intelEl("intelResourceCves"); host.replaceChildren();
+      const rows = Object.values(items || {});
+      if (!rows.length) return renderIntelEmpty("intelResourceCves", "No verified CVEs were attached to resources in this selected snapshot. This is not evidence that the environment has no vulnerabilities.");
+      rows.forEach(row => {
+        const card = intelNode("div", "rounded-lg bg-[#090A0F] border hairline p-3");
+        card.append(intelNode("div", "font-semibold text-[#F8FAFC]", `${row.cve} · ${row.resource_id}`));
+        card.append(intelNode("p", "text-[#8E96AA] mt-1", `CISA KEV: ${row.kev ? "Listed as known exploited" : "Not listed in retrieved KEV catalogue"} · EPSS: ${row.epss == null ? "Unavailable" : (Number(row.epss) * 100).toFixed(2) + "%"}`));
+        host.append(card);
+      });
+    }
+    function renderIntelRemediation(items) {
+      const host = intelEl("intelRemediation"); host.replaceChildren();
+      if (!items.length) return renderIntelEmpty("intelRemediation", "No rule-based remediation actions were generated for this environment.");
+      const shortResource=value=>{
+        const raw=String(value||"Resource");
+        if(raw.startsWith("/subscriptions/")){
+          const parts=raw.split("/").filter(Boolean);
+          const typeIndex=parts.findIndex(p=>p.toLowerCase()==="providers");
+          return parts.length>typeIndex+3?`${parts[typeIndex+2]} · ${parts[typeIndex+3]}`:(parts.at(-1)||"Azure resource");
+        }
+        if(raw.startsWith("arn:")) return raw.split("/").pop()||raw.split(":").pop();
+        return raw;
+      };
+      const grouped=new Map();
+      (items||[]).forEach(item=>{
+        const key=item.kind==="finding_remediation"
+          ? `finding|${item.resource||item.rule||item.title}`
+          : `path|${item.source||""}|${item.target||""}`;
+        if(!grouped.has(key)) grouped.set(key,{kind:item.kind,resource:item.resource,source:item.source,target:item.target,items:[]});
+        grouped.get(key).items.push(item);
+      });
+      const entries=[...grouped.values()];
+      const summary=intelNode("div","intel-remediation-summary");
+      summary.append(intelNode("span","",`${entries.length} consolidated action(s)`));
+      summary.append(intelNode("span","",`${items.length} raw recommendation(s) correlated`));
+      host.append(summary);
+      entries.slice(0,24).forEach((group,i)=>{
+        const card=intelNode("article","intel-remediation-card");
+        const finding=group.kind==="finding_remediation";
+        const primary=group.items[0];
+        const sev=String(primary.severity||"info").toUpperCase();
+        const header=intelNode("div","intel-remediation-head");
+        header.append(intelNode("div","min-w-0"));
+        header.lastChild.append(intelNode("span","intel-remediation-kicker",finding?`${sev} · DETECTION`:"ATTACK-PATH CONTROL"));
+        header.lastChild.append(intelNode("h4","",finding?(primary.rule||primary.title||"Security finding"):`Restrict ${shortResource(group.source)} → ${shortResource(group.target)}`));
+        header.append(intelNode("span","intel-remediation-number",String(i+1).padStart(2,"0")));
+        card.append(header);
+        if(finding) card.append(intelNode("p","intel-remediation-resource",shortResource(group.resource)));
+        const recommendations=[...new Set(group.items.map(x=>x.recommendation).filter(Boolean))];
+        recommendations.forEach(rec=>card.append(intelNode("p","intel-remediation-copy",rec)));
+        if(group.items.length>1) card.append(intelNode("p","intel-remediation-correlation",`${group.items.length} related detection signals grouped under the same resource.`));
+        const evidence=[...new Set(group.items.map(x=>x.evidence).filter(Boolean))];
+        if(evidence.length){
+          const details=intelNode("details","intel-remediation-evidence");
+          details.append(intelNode("summary","","View evidence"));
+          evidence.forEach(ev=>details.append(intelNode("p","",ev)));
+          card.append(details);
+        }
+        const mitigation=group.items.filter(x=>x.kind==="path_mitigation");
+        if(mitigation.length) card.append(intelNode("p","intel-remediation-correlation",`Paths removed in simulation: ${mitigation.reduce((n,x)=>n+Number(x.paths_removed||0),0)} · heuristic risk reduction: ${mitigation.reduce((n,x)=>n+Number(x.risk_reduction||0),0).toFixed(2)}`));
+        host.append(card);
+      });
+    }
+
+    function renderCloudInventory(data) {
+      const resources = data.snapshot?.resources || [];
+      intelEl("inventoryCount").textContent = `${resources.length} resource(s) · ${data.synthetic ? "synthetic snapshot" : "collected environment"}`;
+      const body = intelEl("inventoryRows"); body.replaceChildren();
+      if (!resources.length) { body.innerHTML = '<tr><td colspan="3" class="py-4 text-[#8E96AA]">No resources were returned by the collector.</td></tr>'; return; }
+      resources.forEach(r => {
+        const tr = document.createElement("tr");
+        [r.id || r.arn || "Unknown resource", r.type || "unknown", Object.keys(r).filter(k => !["id","arn","type","statements","trust"].includes(k)).slice(0,5).join(", ") || "Configuration collected"].forEach(v => { const td=document.createElement("td"); td.className="py-3 pr-3 align-top text-[#CBD5E1] break-all"; td.textContent=String(v); tr.append(td); });
+        body.append(tr);
+      });
+    }
+    function renderMisconfigurationPage(items) {
+      const counts = {Critical:0,High:0,Medium:0,Low:0}; items.forEach(f=>{const k=String(f.severity||"Low").toLowerCase(); const key=k[0].toUpperCase()+k.slice(1); if(counts[key]!==undefined)counts[key]++;});
+      intelEl("misconfigSummary").replaceChildren(); Object.entries(counts).forEach(([k,v])=>{const c=intelNode("div","intel-panel !m-0");c.append(intelNode("div","text-2xl font-bold text-[#F8FAFC]",v));c.append(intelNode("div","text-[10px] uppercase tracking-wider text-[#8E96AA]",k));intelEl("misconfigSummary").append(c);});
+      const host=intelEl("misconfigRows");host.replaceChildren(); if(!items.length)return renderIntelEmpty("misconfigRows","No findings were generated by the configured rules for this snapshot.");
+      items.forEach(f=>{const c=intelNode("div","rounded-lg bg-[#090A0F] border hairline p-3");c.append(intelNode("div","font-semibold text-[#F8FAFC]",`${String(f.severity||"INFO").toUpperCase()} · ${f.rule||"Finding"} · ${f.resource||f.resource_id||"Resource not specified"}`));c.append(intelNode("p","text-[#CBD5E1] mt-1",f.description||f.title||"Security rule matched."));if(f.evidence)c.append(intelNode("p","text-[#8E96AA] mt-1",`Evidence: ${f.evidence}`));if(f.recommendation)c.append(intelNode("p","text-sky-300 mt-1",`Suggested action: ${f.recommendation}`));host.append(c);});
+    }
+    function drawCloudRelationshipGraph(host, nodes, edges, prefix) {
+      host.replaceChildren();
+      if (!nodes.length) {
+        host.textContent = "No graph available for this Azure snapshot.";
+        return;
+      }
+      const ns = "http://www.w3.org/2000/svg";
+      const colors = {
+        external: "#F05282", azure_vnet: "#38BDF8", azure_subnet: "#A78BFA",
+        azure_nsg: "#F5A623", azure_network_watcher: "#38BDF8",
+        azure_nic: "#38BDF8", azure_vm: "#38BDF8",
+        azure_public_ip: "#F05282", azure_storage_account: "#A78BFA"
+      };
+      const colorOf = n => colors[n.type] || "#38BDF8";
+      const nodeById = new Map(nodes.map(n => [n.id, n]));
+      const validEdges = edges.filter(e => nodeById.has(e.source) && nodeById.has(e.target));
+      const incoming = new Map(nodes.map(n => [n.id, 0]));
+      const outgoing = new Map(nodes.map(n => [n.id, []]));
+      validEdges.forEach(e => {
+        incoming.set(e.target, (incoming.get(e.target)||0)+1);
+        outgoing.get(e.source).push(e.target);
+      });
+
+      // Assign graph depth from directed relationships. Disconnected resources
+      // are placed on their own row instead of being connected artificially.
+      const depth = new Map(nodes.map(n => [n.id, 0]));
+      for (let pass=0; pass<nodes.length; pass++) {
+        let changed=false;
+        validEdges.forEach(e => {
+          const next=(depth.get(e.source)||0)+1;
+          if (next>(depth.get(e.target)||0)) { depth.set(e.target,next); changed=true; }
+        });
+        if (!changed) break;
+      }
+      const maxDepth=Math.max(0,...depth.values());
+      const layers=new Map();
+      nodes.forEach(n=>{
+        const d=depth.get(n.id)||0;
+        if(!layers.has(d))layers.set(d,[]);
+        layers.get(d).push(n);
+      });
+      // Keep independent nodes visually separate, while preserving a left-to-right
+      // relationship flow for connected nodes.
+      const width=Math.max(760,Math.min(1500,260+Math.max(1,maxDepth)*250));
+      const layerGap=(width-160)/Math.max(1,maxDepth);
+      const rowGap=132, top=105;
+      const height=Math.max(360,top+Math.max(...[...layers.values()].map(a=>a.length))*rowGap+100);
+      const positions=new Map();
+      [...layers.entries()].sort((a,b)=>a[0]-b[0]).forEach(([d,arr])=>{
+        arr.sort((a,b)=>(a.label||a.name||a.id).localeCompare(b.label||b.name||b.id));
+        const x=80+d*layerGap;
+        const total=(arr.length-1)*rowGap;
+        arr.forEach((n,i)=>positions.set(n.id,{x,y:top+(height-top-80-total)/2+i*rowGap}));
+      });
+
+      const svg=document.createElementNS(ns,"svg");
+      svg.setAttribute("viewBox",`0 0 ${width} ${height}`);
+      svg.setAttribute("role","img");
+      svg.setAttribute("aria-label","Cloud resource node relationship graph");
+      svg.style.width="100%";svg.style.minWidth="660px";svg.style.height="auto";svg.style.display="block";
+      svg.style.background="#090B12";
+      const defs=document.createElementNS(ns,"defs");
+      const marker=document.createElementNS(ns,"marker");
+      marker.setAttribute("id",`${prefix}-arrow`);marker.setAttribute("viewBox","0 0 10 10");
+      marker.setAttribute("refX","8.5");marker.setAttribute("refY","5");
+      marker.setAttribute("markerWidth","6");marker.setAttribute("markerHeight","6");
+      marker.setAttribute("orient","auto");
+      const arrow=document.createElementNS(ns,"path");
+      arrow.setAttribute("d","M 0 0 L 10 5 L 0 10 z");arrow.setAttribute("fill","#EC4899");
+      marker.append(arrow);defs.append(marker);svg.append(defs);
+      const edgeLayer=document.createElementNS(ns,"g"),nodeLayer=document.createElementNS(ns,"g");
+      svg.append(edgeLayer,nodeLayer);
+      const edgeEls=[];
+      validEdges.forEach(e=>{
+        const a=positions.get(e.source),b=positions.get(e.target);
+        if(!a||!b)return;
+        const dx=b.x-a.x,dy=b.y-a.y;
+        const startX=a.x+31, endX=b.x-34;
+        const curveY=(a.y+b.y)/2+(dy>=0?Math.min(42,Math.abs(dy)*.22):-Math.min(42,Math.abs(dy)*.22));
+        const path=document.createElementNS(ns,"path");
+        path.setAttribute("d",`M ${startX} ${a.y} Q ${(startX+endX)/2} ${curveY} ${endX} ${b.y}`);
+        path.setAttribute("fill","none");path.setAttribute("stroke","#EC4899");
+        path.setAttribute("stroke-width","2");path.setAttribute("stroke-dasharray","5 7");
+        path.setAttribute("stroke-linecap","round");path.setAttribute("marker-end",`url(#${prefix}-arrow)`);
+        const title=document.createElementNS(ns,"title");
+        title.textContent=`${e.source} → ${e.target} · ${e.label||e.kind||"relationship"} · ${e.evidence||"Collected configuration relationship"}`;
+        path.append(title);edgeLayer.append(path);
+        const labelText=(e.label||e.kind||"Related").replaceAll("_"," ");
+        const lx=(startX+endX)/2,ly=(a.y+b.y)/2-13;
+        const labelGroup=document.createElementNS(ns,"g");
+        const labelWidth=Math.min(170,Math.max(62,labelText.length*6.2+18));
+        const pill=document.createElementNS(ns,"rect");
+        pill.setAttribute("x",lx-labelWidth/2);pill.setAttribute("y",ly-11);
+        pill.setAttribute("width",labelWidth);pill.setAttribute("height","20");
+        pill.setAttribute("rx","5");pill.setAttribute("fill","#11121B");
+        pill.setAttribute("stroke","#6B2948");pill.setAttribute("stroke-width",".8");
+        const label=document.createElementNS(ns,"text");
+        label.setAttribute("x",lx);label.setAttribute("y",ly+3);
+        label.setAttribute("text-anchor","middle");label.setAttribute("font-size","10");
+        label.setAttribute("fill","#F9A8D4");label.textContent=labelText.slice(0,27);
+        labelGroup.append(pill,label);edgeLayer.append(labelGroup);
+      });
+      const detail=document.createElement("div");
+      detail.className="cloud-graph-detail";
+      detail.textContent="Select a node to inspect its Azure resource details and connected relationships.";
+      nodes.forEach(n=>{
+        const p=positions.get(n.id),g=document.createElementNS(ns,"g");
+        g.setAttribute("tabindex","0");g.setAttribute("role","button");
+        g.setAttribute("aria-label",`${n.label||n.name||n.id}, ${n.type||"resource"}`);
+        g.style.cursor="pointer";
+        const color=colorOf(n),labelValue=n.label||n.name||n.id;
+        const halo=document.createElementNS(ns,"circle");
+        halo.setAttribute("r","29");halo.setAttribute("fill","none");
+        halo.setAttribute("stroke",color);halo.setAttribute("stroke-width","1");
+        halo.setAttribute("stroke-dasharray","2 4");halo.setAttribute("opacity",".85");
+        const ring=document.createElementNS(ns,"circle");
+        ring.setAttribute("r","23");ring.setAttribute("fill","#0D111B");
+        ring.setAttribute("stroke",color);ring.setAttribute("stroke-width","2");
+        const dot=document.createElementNS(ns,"circle");
+        dot.setAttribute("r","4.5");dot.setAttribute("fill",color);
+        const label=document.createElementNS(ns,"text");
+        label.setAttribute("y","49");label.setAttribute("text-anchor","middle");
+        label.setAttribute("fill","#F8FAFC");label.setAttribute("font-size","12");
+        label.setAttribute("font-weight","700");
+        label.textContent=labelValue.length>25?labelValue.slice(0,23)+"…":labelValue;
+        const sub=document.createElementNS(ns,"text");
+        sub.setAttribute("y","64");sub.setAttribute("text-anchor","middle");
+        sub.setAttribute("fill","#8993A5");sub.setAttribute("font-size","10");
+        sub.textContent=(n.type||"resource").replaceAll("azure_","").replaceAll("_"," ");
+        const title=document.createElementNS(ns,"title");
+        title.textContent=`${labelValue}\n${n.type||"resource"}\n${n.id}`;
+        g.append(halo,ring,dot,label,sub,title);
+        const choose=()=>{
+          const connected=validEdges.filter(e=>e.source===n.id||e.target===n.id);
+          detail.textContent=`${labelValue} · ${n.type||"resource"} · ${n.id} · ${connected.length} connected relationship(s) · Criticality: ${n.criticality??"not rated"}`;
+        };
+        g.addEventListener("click",choose);
+        g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();choose();}});
+        g.setAttribute("transform",`translate(${p.x} ${p.y})`);
+        nodeLayer.append(g);
+      });
+      const legend=document.createElement("div");legend.className="cloud-graph-legend";
+      [...new Set(nodes.map(n=>n.type||"resource"))].forEach(type=>{
+        const item=document.createElement("span"),swatch=document.createElement("i");
+        swatch.style.background=colorOf({type});item.append(swatch,document.createTextNode(type.replaceAll("azure_","").replaceAll("_"," ")));legend.append(item);
+      });
+      const wrap=document.createElement("div");wrap.className="cloud-graph-scroll";
+      wrap.append(svg,legend);host.append(wrap,detail);
+    }
+
+
+    function renderRelationshipGraph(data) {
+      const graph=data.graph||{}, nodes=graph.nodes||[], edges=graph.edges||[]; const stats=data.graph_statistics||{};
+      const summary=intelEl("graphSummary");summary.replaceChildren(); [["Nodes",nodes.length],["Edges",edges.length],["Density",stats.density??"N/A"],["Components",stats.connected_components??"N/A"]].forEach(([k,v])=>{const c=intelNode("div","intel-panel !m-0");c.append(intelNode("div","text-2xl font-bold",v));c.append(intelNode("div","text-[10px] uppercase text-[#8E96AA]",k));summary.append(c);});
+      const svgHost=intelEl("relationshipGraphSvg");
+      drawCloudRelationshipGraph(svgHost,nodes,edges,"ti-reference-graph");
+      const nh=intelEl("graphNodes");nh.replaceChildren();nodes.forEach(n=>{const c=intelNode("div","rounded-lg bg-[#090A0F] border hairline p-3");c.append(intelNode("div","font-semibold text-[#F8FAFC]",n.label||n.id));c.append(intelNode("div","text-[11px] text-[#8E96AA] mt-1",`${n.type||"resource"} · ${n.id}`));nh.append(c);});if(!nodes.length)renderIntelEmpty("graphNodes","No graph nodes were generated.");
+      const eh=intelEl("graphEdges");eh.replaceChildren();edges.forEach(e=>{const c=intelNode("div","rounded-lg bg-[#090A0F] border hairline p-3");c.textContent=`${e.source}  →  ${e.target} · ${e.label||e.kind||"relationship"}${e.evidence?` · ${e.evidence}`:""}`;eh.append(c);});if(!edges.length)renderIntelEmpty("graphEdges","No resource relationships were generated.");
+    }
+    function renderCandidatePaths(paths) {
+      const host=intelEl("pathAnalysisRows");host.replaceChildren();if(!paths.length)return renderIntelEmpty("pathAnalysisRows","No candidate attack paths were enumerated for this environment.");
+      paths.forEach((p,i)=>{const c=intelNode("div","intel-panel !mt-0");c.append(intelNode("div","font-semibold text-[#F8FAFC]",`Path ${i+1} · heuristic risk ${p.risk??p.risk_score??p.score??"N/A"}`));const steps=p.nodes||p.steps||p.path||[];c.append(intelNode("p","text-sky-300 mt-2 break-words",steps.map(s=>typeof s==="string"?s:(s.node||s.resource||s.id||JSON.stringify(s))).join(" → ")||"Path details unavailable"));if(p.techniques)c.append(intelNode("p","text-[#8E96AA] text-xs mt-2",`Techniques: ${p.techniques.join(", ")}`));host.append(c);});
+    }
+    function renderConfigurationDrift(data) {
+      const rows=data.drift||[], summary=data.drift_summary||{};const host=intelEl("driftSummary");host.replaceChildren();[["Drifted resources",summary.total_drifted_resources??rows.length],["Added",summary.added??"—"],["Removed",summary.removed??"—"],["Modified",summary.modified??"—"]].forEach(([k,v])=>{const c=intelNode("div","intel-panel !m-0");c.append(intelNode("div","text-2xl font-bold",v));c.append(intelNode("div","text-[10px] uppercase text-[#8E96AA]",k));host.append(c);});
+      const list=intelEl("driftRows");list.replaceChildren();if(data.drift_error) return renderIntelEmpty("driftRows",`Baseline comparison failed: ${data.drift_error}`);if(!rows.length)return renderIntelEmpty("driftRows",data.drift_summary?"No configuration drift detected against the available baseline.":"No baseline is available for this environment, so drift cannot be calculated.");
+      rows.slice(0,100).forEach(r=>{const c=intelNode("div","rounded-lg bg-[#090A0F] border hairline p-3");c.textContent=`${r.resource_id||r.resource||"Resource"} · ${r.field||r.attribute||"Configuration"} · ${r.change_type||r.classification||"Changed"}: ${JSON.stringify(r.before)} → ${JSON.stringify(r.after)}`;list.append(c);});
+    }
+    async function runBenchmarkEvaluation() {
+      const b=intelEl("evaluateBenchmarkBtn"), summary=intelEl("evaluationSummary"), rows=intelEl("evaluationRows");b.disabled=true;b.textContent="Evaluating…";rows.textContent="Running synthetic benchmark evaluation…";
+      try{const r=await fetch("/api/evaluate_all");const d=await r.json();if(!r.ok)throw new Error(d.detail||"Evaluation failed");summary.replaceChildren();Object.entries(d.aggregates||d.summary||d.metrics||{}).slice(0,8).forEach(([k,v])=>{const c=intelNode("div","intel-panel !m-0");c.append(intelNode("div","text-xl font-bold",typeof v==="object"?JSON.stringify(v):v));c.append(intelNode("div","text-[10px] uppercase text-[#8E96AA]",k.replaceAll("_"," ")));summary.append(c);});rows.replaceChildren();const table=document.createElement("table");table.className="w-full text-left border-collapse";const headers=["Environment","Scenario","Findings","Rules Matched","Precision","Recall","F1 Score","Exact Match"];const thead=document.createElement("thead"),hr=document.createElement("tr");headers.forEach(h=>{const th=document.createElement("th");th.className="py-2 pr-3 text-[#8E96AA] border-b hairline";th.textContent=h;hr.append(th);});thead.append(hr);table.append(thead);const tbody=document.createElement("tbody");(d.rows||[]).forEach(row=>{const tr=document.createElement("tr");headers.forEach(h=>{const td=document.createElement("td");td.className="py-2 pr-3 border-b border-white/5 text-[#CBD5E1]";td.textContent=row[h]??"";tr.append(td);});tbody.append(tr);});table.append(tbody);rows.append(table);}catch(e){rows.textContent=e.message;}finally{b.disabled=false;b.textContent="Run evaluation";}
+    }
+
+    async function loadIntelEnvironments() {
+      const source = intelEl("intelDatasetSource").value;
+      const payload = await fetch("/api/environments");
+      if (!payload.ok) throw new Error("Could not load environment list.");
+      const data = await payload.json();
+      const awsFields = intelEl("awsConnectionFields");
+      const azureFields = intelEl("azureConnectionFields");
+      const environmentLabel = intelEl("intelEnvironment").closest("label");
+      if (awsFields) awsFields.classList.toggle("hidden", source !== "aws");
+      if (azureFields) azureFields.classList.toggle("hidden", source !== "azure");
+      if (environmentLabel) environmentLabel.classList.toggle("hidden", source === "aws" || source === "azure");
+      const items = data[source] || [];
+      const select = intelEl("intelEnvironment");
+      select.replaceChildren();
+      items.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.id; opt.textContent = `${item.id} — ${item.scenario_name}`;
+        select.append(opt);
+      });
+      if (!items.length) select.append(intelNode("option", "", "No environments found"));
+    }
+    async function runThreatIntelAnalysis() {
+      const button = intelEl("runThreatIntelBtn");
+      const status = intelEl("intelStatus");
+      button.disabled = true; button.textContent = "Analyzing…";
+      status.textContent = "Running graph analysis and loading MITRE ATT&CK threat-group data. This may take a little while on the first run.";
+      try {
+        const source = intelEl("intelDatasetSource").value;
+        let response;
+        let environment = intelEl("intelEnvironment").value;
+        if (source === "azure") {
+          status.textContent = "Collecting read-only Azure subscription inventory using your local Azure CLI session…";
+          const collectResponse = await fetch("/api/azure/collect", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({})
+          });
+          const collected = await collectResponse.json();
+          if (!collectResponse.ok) throw new Error(collected.detail || "Azure collection failed.");
+          environment = `azure-${collected.subscription_id}`;
+          const connectionDetail = intelEl("intelAzureConnectionDetail");
+          if (connectionDetail) connectionDetail.textContent = `Connected · Subscription ${collected.subscription_id} · ${collected.resource_count} resource(s) discovered`;
+          status.textContent = `Collected ${collected.resource_count} live Azure resources. Running graph analysis and threat-intelligence enrichment…`;
+          response = await fetch("/api/analyze", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({dataset_source:"upload", snapshot:collected.snapshot, environment_id:environment, use_intelligence:true, cutoff:5, path_limit:1000})
+          });
+        } else if (source === "aws") {
+          status.textContent = "Collecting read-only AWS inventory using your configured local AWS credentials…";
+          const collectResponse = await fetch("/api/aws/collect", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({profile: intelEl("awsProfile").value.trim() || null, region: intelEl("awsRegion").value.trim() || "us-east-1"})
+          });
+          const collected = await collectResponse.json();
+          if (!collectResponse.ok) throw new Error(collected.detail || "AWS collection failed.");
+          status.textContent = `Collected ${collected.resource_count} AWS resources from account ${collected.account_id}. Running existing graph engine…`;
+          response = await fetch("/api/analyze", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({dataset_source:"upload", snapshot:collected.snapshot, environment_id:`aws-${collected.account_id}`, use_intelligence:true, cutoff:5, path_limit:1000})
+          });
+        } else {
+          response = await fetch("/api/analyze", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({dataset_source:source, environment_id:environment, use_intelligence:true, cutoff:5, path_limit:1000})
+          });
+        }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || data.error || "Analysis failed.");
+        if (!data.threat_intel || data.threat_intel.error) throw new Error(data.threat_intel?.error || "Threat intelligence was not returned.");
+        latestThreatIntel = data;
+        const ti = data.threat_intel;
+        renderIntelMetrics(data);
+        renderCloudInventory(data);
+        renderMisconfigurationPage(data.findings || []);
+        renderRelationshipGraph(data);
+        renderCandidatePaths(data.paths || []);
+        renderConfigurationDrift(data);
+        renderIntelActors(ti.actor_matches || []);
+        renderIntelGuidance([...(ti.detection_guidance || []), ...(ti.finding_detection_guidance || [])]);
+        renderIntelAlerts(ti.synthetic_alerts || []);
+        renderIntelHeatmap(ti.attack_heatmap?.rows || [], ti.finding_enrichment?.techniques || []);
+        renderIntelFindings(data.findings || [], ti.finding_enrichment?.correlated_groups || []);
+        renderIntelPaths(data.paths || [], data.graph || {});
+        renderIntelAttackDetails(data.paths || [], data.graph || {});
+        renderIntelResourceCves(ti.resource_cves || {});
+        renderIntelRemediation(data.remediation || []);
+        intelEl("intelSigmaPreview").textContent = JSON.stringify((ti.sigma_rules || []).slice(0,3), null, 2);
+        const warnings = (ti.enrichment_warnings || []).length;
+        status.textContent = `Analysis complete: ${environment} · ${data.paths.length} attack path(s) · ${data.findings.length} finding(s).` + (warnings ? ` ${warnings} external enrichment source(s) unavailable; graph analysis is still complete.` : "") + (ti.telemetry_status ? ` ${ti.telemetry_status}` : "");
+        try {
+          const navResponse = await fetch("/api/attack-navigator", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({paths:data.paths})
+          });
+          if (navResponse.ok) latestNavigatorLayer = await navResponse.json();
+        } catch (_) { latestNavigatorLayer = null; }
+      } catch (error) {
+        status.textContent = `Could not complete threat analysis: ${error.message}. Ensure the FastAPI server is running and internet access is available for ATT&CK enrichment.`;
+        renderIntelFindings([]);
+        renderIntelPaths([], {});
+        renderIntelAttackDetails([], {});
+        renderIntelResourceCves({});
+        renderIntelRemediation([]);
+        renderIntelEmpty("intelActors", "Analysis unavailable.");
+        renderIntelEmpty("intelGuidance", "Analysis unavailable.");
+        renderIntelEmpty("intelAlerts", "Analysis unavailable.");
+        renderIntelEmpty("intelHeatmap", "Analysis unavailable.");
+      } finally {
+        button.disabled = false; button.textContent = "Run threat analysis";
+      if (typeof syncCloudWorkflow === "function") syncCloudWorkflow();
+      }
+    }
+    function downloadJsonFile(filename, value) {
+      const blob = new Blob([JSON.stringify(value, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href=url; a.download=filename;
+      document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+    function downloadNavigatorLayer() {
+      if (!latestNavigatorLayer) return alert("Run threat analysis first to generate an ATT&CK Navigator layer.");
+      downloadJsonFile("cloudsentinel-attack-navigator-layer.json", latestNavigatorLayer);
+    }
+    function downloadSigmaRules() {
+      if (!latestThreatIntel) return alert("Run threat analysis first to generate Sigma-style rules.");
+      downloadJsonFile("cloudsentinel-sigma-style-rules.json", latestThreatIntel.threat_intel.sigma_rules || []);
+    }
+    intelEl("intelDatasetSource").addEventListener("change", async () => {
+      try { await loadIntelEnvironments(); }
+      catch (error) { intelEl("intelStatus").textContent = error.message; }
+    });
+    window.addEventListener("DOMContentLoaded", async () => {
+      try { await loadIntelEnvironments(); }
+      catch (error) { intelEl("intelStatus").textContent = `Backend not reachable yet: ${error.message}`; }
+    });
+
+
+    // Separate seven-phase Cloud Security workspace. Existing Threat Intelligence DOM and logic remain untouched.
+
+    // Independent seven-phase Cloud Security dashboard.
+    let cloudAnalysis=null, cloudSnapshot=null, cloudBaseline=null, cloudEnvironments=[];
+    const $c=id=>document.getElementById(id);
+    const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function cloudTab(name){
+      document.querySelectorAll('[data-cloud-tab]').forEach(b=>b.classList.toggle('active',b.dataset.cloudTab===name));
+      document.querySelectorAll('[data-cloud-view]').forEach(p=>p.classList.toggle('active',p.dataset.cloudView===name));
+      history.replaceState(null,'',`#cloud-workflow/${name}`);
+    }
+    document.querySelectorAll('[data-cloud-tab]').forEach(b=>b.addEventListener('click',()=>cloudTab(b.dataset.cloudTab)));
+    function cloudBars(el,items,color){
+      const max=Math.max(1,...items.map(x=>Number(x.value)||0));
+      el.innerHTML=items.map(x=>`<div class="cloud-bar-row"><div><span>${esc(x.label)}</span><b>${esc(x.value)}</b></div><div class="cloud-bar-track"><i style="width:${Math.max(0,(Number(x.value)||0)/max*100)}%;background:${color}"></i></div></div>`).join('')||'<p class="cloud-muted">No data available.</p>';
+    }
+    function cloudRender(d){
+      cloudAnalysis=d;cloudSnapshot=d.snapshot||{};
+      const gs=d.graph_statistics||{}, fs=d.findings_summary||{}, drift=d.drift||[];
+      $c('cloudEnvName').textContent=d.environment_id||'—';$c('cloudScenario').textContent=(d.scenario_name||'Unspecified').replaceAll('_',' ');$c('cloudAccount').textContent=d.account_id||'Not specified';
+      $c('metricResources').textContent=(cloudSnapshot.resources||[]).length;$c('metricEdges').textContent=gs.total_edges??d.graph?.edges?.length??0;$c('metricFindings').textContent=fs.total_findings??d.findings?.length??0;$c('metricCritical').textContent=fs.critical??0;$c('metricPaths').textContent=(d.paths||[]).length;$c('metricDrift').textContent=d.drift_summary?drift.length:'N/A';
+      $c('cloudEntryPoints').textContent=gs.entry_points??0;$c('cloudCriticalAssets').textContent=gs.critical_assets??0;$c('cloudAffected').textContent=fs.affected_resources??0;$c('cloudComponents').textContent=gs.connected_components??0;
+      const sev=['critical','high','medium','low','info'].map(k=>({label:k[0].toUpperCase()+k.slice(1),value:fs[k]||0}));
+      cloudBars($c('cloudSeverityChart'),sev,'#fb7185');
+      cloudBars($c('cloudResourceChart'),Object.entries(gs.node_types||{}).map(([label,value])=>({label,value})),'#22d3ee');
+      const findings=d.findings||[];
+      const findingHtml=f=>`<article class="cloud-finding"><b>${esc(f.rule||f.title||'Security finding')}</b><span class="cloud-severity ${esc(f.severity||'info')}">${esc((f.severity||'info').toUpperCase())}</span><p>${esc(f.description||'')}</p><small>Resource: ${esc(f.resource||'—')} · ${esc(f.category||'')}</small><p><strong>Evidence:</strong> ${esc(f.evidence||'Not supplied')}</p><p><strong>Recommendation:</strong> ${esc(f.recommendation||'Review configuration')}</p></article>`;
+      $c('cloudOverviewFindings').innerHTML=findings.length?findings.slice(0,5).map(findingHtml).join(''):'<p class="cloud-muted">No findings generated by the supported rules.</p>';
+      $c('cloudFindingRows').innerHTML=findings.length?findings.map(findingHtml).join(''):'<p class="cloud-muted">No findings generated by the supported rules.</p>';
+      const cats=[...new Set(findings.map(f=>f.category).filter(Boolean))];$c('cloudCategoryFilter').innerHTML='<option value="all">All categories</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      $c('cloudInventoryRows').innerHTML=(cloudSnapshot.resources||[]).map(r=>{const detail=r.type==='azure_nsg'?`${(r.security_rules||[]).length} custom rules · ${r.internet_inbound_allow?'internet inbound allow':'no internet inbound allow'}`:r.type==='azure_vnet'?`${(r.subnet_ids||[]).length} subnet(s) · ${(r.address_space||[]).join(', ')}`:r.type==='azure_subnet'?`VNet: ${r.vnet_id||'—'} · NSG: ${r.network_security_group_id||'—'}`:r.provider_type||r.provisioning_state||'—';return `<tr><td title="${esc(r.id)}">${esc(r.name||r.id)}</td><td>${esc(r.provider_type||r.type)}</td><td>${esc(r.location||'—')}</td><td>${esc(r.resource_group||'—')}</td><td>${esc(r.criticality??0)}</td><td>${esc(detail)}</td></tr>`;}).join('');
+      $c('cloudSnapshot').textContent=JSON.stringify(cloudSnapshot,null,2);
+      const nodes=d.graph?.nodes||[],edges=d.graph?.edges||[];
+      drawCloudRelationshipGraph($c('cloudGraphCanvas'),nodes,edges,"cloud-security-reference-graph");
+      $c('cloudGraphLegend').textContent=`${nodes.length} resource nodes · ${edges.length} collected relationships. Dashed pink arrows show directional evidence; select a node for details.`;
+      const graphLabels=new Map((d.graph?.nodes||[]).map(n=>[String(n.id),String(n.label||n.name||n.id)]));
+      const shortNode=(id)=>{
+        const raw=String(id??'');
+        const label=graphLabels.get(raw);
+        if(label && label!==raw) return label;
+        if(raw.startsWith('azure-principal:')) return 'Azure principal · '+raw.slice('azure-principal:'.length, 'azure-principal:'.length+8)+'…';
+        if(raw.startsWith('azure-scope:')) return 'Azure scope · '+raw.split('/').filter(Boolean).slice(-1)[0];
+        const parts=raw.split('/').filter(Boolean);
+        return parts.length?parts[parts.length-1]:raw;
+      };
+      $c('cloudPathRows').innerHTML=(d.paths||[]).length?(d.paths||[]).slice(0,30).map((p,i)=>{
+        const steps=p.steps||[];
+        const nodes=p.nodes||[];
+        const chainIds=nodes.length?nodes:(steps.length?[steps[0].source,...steps.map(x=>x.target)]:[]);
+        const chain=chainIds.map((n,j)=>`<div class="cloud-path-node-wrap"><span class="cloud-path-stepno">${j+1}</span><span class="cloud-path-node" title="${esc(n)}">${esc(shortNode(n))}</span></div>${j<chainIds.length-1?'<span class="cloud-path-arrow" aria-hidden="true">→</span>':''}`).join('');
+        const evidence=steps.map((step,j)=>`<article class="cloud-path-evidence"><div class="cloud-path-evidence-head"><span>STEP ${j+1}</span><b>${esc(step.label||step.kind||'Relationship')}</b><span class="cloud-path-confidence">${Math.round(Number(step.confidence??0)*100)}% confidence</span></div><div class="cloud-path-endpoints"><span title="${esc(step.source)}">${esc(shortNode(step.source))}</span><span aria-hidden="true">→</span><span title="${esc(step.target)}">${esc(shortNode(step.target))}</span></div><p>${esc(step.evidence||'No additional edge evidence supplied.')}</p></article>`).join('');
+        return `<article class="cloud-path-card"><header class="cloud-path-card-header"><div><span class="cloud-path-kicker">CANDIDATE PATH ${i+1}</span><h4>${esc(chainIds.length?shortNode(chainIds[0]):'Potential access path')} <span aria-hidden="true">→</span> ${esc(chainIds.length?shortNode(chainIds[chainIds.length-1]):'Target unavailable')}</h4></div><span class="cloud-path-risk">Heuristic risk <b>${esc(p.risk??'N/A')}</b></span></header><div class="cloud-path-chain">${chain}</div><div class="cloud-path-meta"><span>${steps.length} relationship step(s)</span><span>Configuration-derived hypothesis · not proof of exploitation</span></div><details class="cloud-path-details"><summary>View relationship evidence</summary><div class="cloud-path-evidence-list">${evidence||'<p class="cloud-muted">No relationship evidence was attached to this path.</p>'}</div></details></article>`;
+      }).join(''):'<p class="cloud-muted">No evidence-supported path was found. This does not cancel the security findings above. Check whether entry points, target criticality and intermediate identity/resource relationships were collected.</p>';
+      $c('cloudDriftRows').innerHTML=d.drift_summary?`<p><b>${drift.length}</b> drifted resource(s) · ${esc(d.drift_summary.total_field_changes??0)} field change(s).</p><p class="cloud-muted">Baseline comparison is available. A zero count means no differences were detected in the compared fields.</p>${drift.map(item=>`<article class="cloud-finding"><b>${esc(item.resource_id||item.resource||'Resource')}</b><span class="cloud-severity ${esc(item.severity||'info')}">${esc(item.change_type||'change')}</span><p>${esc(item.field||'Configuration')}: ${esc(JSON.stringify(item.before))} → ${esc(JSON.stringify(item.after))}</p><p>${esc(item.security_impact||'Review required')}</p></article>`).join('')}`:
+        d.drift_error?`<p class="cloud-muted">Baseline comparison failed: ${esc(d.drift_error)}</p>`:
+        '<p class="cloud-muted">Baseline comparison unavailable for this live Azure snapshot. Upload or select a trusted baseline snapshot to calculate drift. No drift conclusion has been made.</p>';
+      const rem=d.remediation||[];
+      $c('cloudRemediationRows').innerHTML=rem.length?rem.map((item,i)=>`<article class="cloud-finding"><b>${esc(item.title||item.rule||item.kind||'Remediation action')}</b><span class="cloud-severity ${esc(item.severity||'info')}">${esc((item.severity||item.kind||'ACTION').toString().toUpperCase())}</span><p>${esc(item.recommendation||'Review the affected configuration and apply least privilege.')}</p>${item.resource?`<small>Resource: ${esc(item.resource)}</small>`:''}${item.evidence?`<p><strong>Evidence:</strong> ${esc(item.evidence)}</p>`:''}${item.paths_removed?`<p>Candidate paths affected: ${esc(item.paths_removed)}</p>`:''}</article>`).join(''):'<p class="cloud-muted">No remediation actions were generated. If there are no findings, the selected configuration may not require a rule-based remediation.</p>';
+      $c('cloudRemainingPaths').textContent=`Candidate paths after simulated path mitigations: ${d.remaining_paths_count??'—'} · Finding-level actions: ${rem.filter(x=>x.kind==='finding_remediation').length}`;
+      $c('cloudRunStatus').textContent=`Analysis complete · ${findings.length} findings · ${(d.paths||[]).length} candidate paths`;
+    }
+    function cloudResetDisplay(){
+      cloudAnalysis=null;cloudSnapshot=null;cloudBaseline=null;
+      ['cloudEnvName','cloudScenario','cloudAccount','metricResources','metricEdges','metricFindings','metricCritical','metricPaths','metricDrift','cloudEntryPoints','cloudCriticalAssets','cloudAffected','cloudComponents'].forEach(id=>{const el=$c(id);if(el)el.textContent='—';});
+      ['cloudOverviewFindings','cloudFindingRows','cloudInventoryRows','cloudPathRows','cloudDriftRows','cloudRemediationRows'].forEach(id=>{const el=$c(id);if(el)el.innerHTML='<p class="cloud-muted">Run an analysis for the selected data source to view results.</p>';});
+      ['cloudSeverityChart','cloudResourceChart'].forEach(id=>{const el=$c(id);if(el)el.replaceChildren();});
+      const snapshot=$c('cloudSnapshot');if(snapshot)snapshot.textContent='No analysis loaded.';
+      const legend=$c('cloudGraphLegend');if(legend)legend.textContent='Run an analysis to build the selected environment graph.';
+      const remaining=$c('cloudRemainingPaths');if(remaining)remaining.textContent='Candidate paths after simulated remediation: —';
+      const categories=$c('cloudCategoryFilter');if(categories)categories.innerHTML='<option value="all">All categories</option>';
+    }
+    async function cloudLoadEnvironments(){
+      const r=await fetch('/api/environments');if(!r.ok)throw new Error('Could not load environments');const data=await r.json();cloudEnvironments=data;
+      cloudFillEnvironments();
+    }
+    function cloudFillEnvironments(){
+      const source=$c('cloudDatasetSource').value,items=cloudEnvironments[source]||[];
+      $c('cloudEnvCount').textContent=source==='azure'?'Azure live':`${items.length} envs`;
+      const filter=($c('cloudEnvironmentFilter').value||'').toLowerCase();
+      const filtered=items.filter(x=>(x.id+' '+x.scenario_name).toLowerCase().includes(filter));
+      $c('cloudEnvironment').innerHTML=filtered.map(x=>`<option value="${esc(x.id)}">${esc(x.id)} | ${esc((x.scenario_name||'').replaceAll('_',' '))}</option>`).join('');
+      if(!filtered.length)$c('cloudEnvironment').innerHTML='<option value="">No matching environments</option>';
+      const selected=filtered[0];
+      $c('cloudBaselineStatus').textContent=selected?.has_baseline?`● Baseline available: ${selected.baseline_name}`:(source==='synthetic'?'● Synthetic benchmark selected; baseline comparison available.':'● No matching baseline');
+    }
+    async function cloudRun(){
+      const status=$c('cloudRunStatus');
+      try{
+        const source=$c('cloudDatasetSource').value;
+        status.textContent=source==='azure'?'Connecting to Azure and collecting live resources…':source==='synthetic'?'Loading synthetic benchmark environment…':source==='legacy'?'Loading original sample environment…':'Preparing uploaded snapshot…';
+        let snapshot=null,baseline_override=null;
+        if(source==='azure'){
+          const collectResponse=await fetch('/api/azure/collect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+          const collected=await collectResponse.json();
+          if(!collectResponse.ok)throw new Error(collected.detail||'Azure collection failed');
+          snapshot=collected.snapshot;
+          const warningCount=(collected.errors||[]).length;
+          const connectionDetail=$c('cloudAzureConnectionDetail');
+          if(connectionDetail)connectionDetail.textContent=`Connected · Subscription ${collected.subscription_id} · ${collected.resource_count} resource(s) discovered`;
+          status.textContent=`Collected ${collected.resource_count} live Azure resources from subscription ${collected.subscription_id}. Running security analysis…`+(warningCount?` ${warningCount} collection warning(s).`:'');
+        }else if(source==='upload'){
+          const file=$c('cloudSnapshotUpload').files[0];if(!file)throw new Error('Choose a JSON snapshot first.');snapshot=JSON.parse(await file.text());
+        }
+        const bf=$c('cloudBaselineUpload').files[0];if(bf)baseline_override=JSON.parse(await bf.text());
+        let body;
+        if(source==='synthetic'||source==='legacy'){
+          const environment_id=$c('cloudEnvironment').value;
+          if(!environment_id)throw new Error('Select a benchmark environment first.');
+          status.textContent=`Loading ${source==='synthetic'?'synthetic benchmark':'original sample'} environment ${environment_id} and running the detection engine…`;
+          body={dataset_source:source,environment_id,cutoff:Number($c('cloudCutoff').value),path_limit:Number($c('cloudPathLimit').value),use_intelligence:$c('cloudUseIntel').checked,baseline_override};
+        }else{
+          body={dataset_source:'upload',environment_id:snapshot.environment_id||'azure-live',snapshot,cutoff:Number($c('cloudCutoff').value),path_limit:Number($c('cloudPathLimit').value),use_intelligence:$c('cloudUseIntel').checked,baseline_override};
+        }
+        const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const data=await r.json();if(!r.ok)throw new Error(data.detail||'Analysis failed');cloudRender(data);
+        const warnings=(snapshot?.errors||[]).length;
+        if(source==='azure')status.textContent=`Azure scan complete · ${(snapshot.resources||[]).length} live resources · ${(data.findings||[]).length} finding(s) · ${(data.paths||[]).length} candidate path(s).`+(warnings?` ${warnings} collector warning(s); see snapshot details.`:'');
+        else if(source==='synthetic'||source==='legacy')status.textContent=`${source==='synthetic'?'Synthetic benchmark':'Original sample'} analysis complete · ${data.environment_id} · ${(data.snapshot?.resources||[]).length} resources · ${(data.findings||[]).length} finding(s) · ${(data.paths||[]).length} candidate path(s). Demo data only; not live cloud telemetry.`;
+      }catch(e){status.textContent='Analysis error: '+e.message;}
+    }
+    $c('cloudDatasetSource').addEventListener('change',()=>{
+      const source=$c('cloudDatasetSource').value;
+      const upload=source==='upload',azure=source==='azure',environment=source==='synthetic'||source==='legacy';
+      $c('cloudUploadLabel').classList.toggle('hidden',!upload);
+      $c('cloudEnvironmentLabel').classList.toggle('hidden',!environment);
+      $c('cloudSourceInfo').innerHTML=azure
+        ? '<b>Azure · Live subscription</b><span>Read-only</span><small>Uses the active Azure CLI session from <code>az login</code>. CloudSentinel discovers real Azure resources and analyzes the collected snapshot; it does not create, modify, or delete cloud resources.</small><small id="cloudAzureConnectionDetail" aria-live="polite">Azure connection will be checked when you run the analysis.</small>'
+        : source==='synthetic'
+          ? '<b>Synthetic Benchmark</b><span>Demo data</span><small>Choose from 160 generated cloud environments covering IAM, storage, compute, network exposure, trust relationships and configuration drift. This is test data, not your live Azure subscription.</small>'
+          : source==='legacy'
+            ? '<b>Original Sample Dataset</b><span>Sample data</span><small>Choose from the original sample scenarios for reproducible demonstrations. Results are kept separate from live Azure inventory.</small>'
+            : '<b>Uploaded Snapshot</b><span>Local analysis</span><small>Analyze a normalized JSON snapshot using the same detection engine. No cloud changes are made.</small>';
+      if(environment)cloudFillEnvironments();
+      else $c('cloudBaselineStatus').textContent=upload?'Upload a normalized snapshot to analyze it.':'Azure live connection selected. Run analysis to refresh resources.';
+      cloudResetDisplay();
+      $c('cloudRunAnalysis').textContent=azure?'Connect Azure & Analyze':source==='synthetic'?'Analyze Synthetic Environment':source==='legacy'?'Analyze Sample Environment':'Analyze Uploaded Snapshot';
+      if(upload){
+        $c('cloudRunStatus').textContent='Upload a normalized JSON snapshot to run its analysis.';
+      }else{
+        // Selecting a source immediately analyzes that source; synthetic/legacy use the first available environment.
+        cloudRun();
+      }
+    });
+        $c('cloudEnvironmentFilter').addEventListener('input',cloudFillEnvironments);
+        $c('cloudEnvironment').addEventListener('change',()=>{
+          if(['synthetic','legacy'].includes($c('cloudDatasetSource').value) && $c('cloudEnvironment').value){
+            cloudResetDisplay();
+            cloudRun();
+          }
+        });
+    $c('cloudCutoff').addEventListener('input',e=>$c('cloudCutoffValue').textContent=e.target.value);
+    $c('cloudRunAnalysis').addEventListener('click',cloudRun);
+    $c('cloudSeverityFilter').addEventListener('change',()=>{if(!cloudAnalysis)return;const sev=$c('cloudSeverityFilter').value,cat=$c('cloudCategoryFilter').value;const arr=(cloudAnalysis.findings||[]).filter(f=>(sev==='all'||f.severity===sev)&&(cat==='all'||f.category===cat));$c('cloudFindingRows').innerHTML=arr.map(f=>`<article class="cloud-finding"><b>${esc(f.rule)}</b><span class="cloud-severity ${esc(f.severity)}">${esc(f.severity)}</span><p>${esc(f.description)}</p><small>${esc(f.resource)}</small><p>${esc(f.recommendation)}</p></article>`).join('')||'<p>No findings match these filters.</p>';});
+    $c('cloudCategoryFilter').addEventListener('change',()=>$c('cloudSeverityFilter').dispatchEvent(new Event('change')));
+    $c('cloudDownloadReport').addEventListener('click',()=>{if(!cloudAnalysis){$c('cloudRunStatus').textContent='Run an analysis before downloading a report.';return;}const blob=new Blob([JSON.stringify(cloudAnalysis,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cloudsentinel-security-analysis.json';a.click();URL.revokeObjectURL(a.href);});
+    document.addEventListener('DOMContentLoaded',async()=>{try{await cloudLoadEnvironments();$c('cloudRunStatus').textContent='Choose Azure Live, Synthetic Benchmark, or Original Sample Dataset, then run an analysis.';}catch(e){$c('cloudRunStatus').textContent='Could not load dataset environments: '+e.message;}});
+    function showCloudPhase(name){cloudTab(name);}
+    function showIntelModule(name, updateHash = true) {
+      const valid = ["environment","context","attack","response"];
+      if (!valid.includes(name)) name = "environment";
+      document.querySelectorAll("[data-intel-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.intelPanel !== name));
+      document.querySelectorAll(".intel-tab").forEach(b => {
+        const active = b.dataset.panel === name;
+        b.classList.toggle("active", active);
+        if (active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      });
+      if (updateHash) history.replaceState(null, "", `#threat-intelligence/${name}`);
+      const page = document.querySelector(`[data-intel-panel="${name}"]`);
+      if (page) page.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+    window.addEventListener("hashchange", () => {
+      const route = location.hash.split("/")[1];
+      if (route) showIntelModule(route, false);
+    });
+    window.addEventListener("DOMContentLoaded", () => {
+      const route = location.hash.startsWith("#threat-intelligence/") ? location.hash.split("/")[1] : "environment";
+      showIntelModule(route, false);
+    });
+    async function matchIocs() {
+      if(!latestThreatIntel){intelEl("iocResults").textContent="Run environment analysis first.";return;}
+      const indicators=intelEl("iocInput").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      try{const r=await fetch("/api/intel/ioc-match",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({indicators,snapshot:latestThreatIntel.snapshot})});const d=await r.json();if(!r.ok)throw new Error(d.detail);
+        intelEl("iocResults").textContent=`${d.matched_count} of ${d.matches.length} indicators matched the snapshot.\\n`+JSON.stringify(d.matches,null,2);
+      }catch(e){intelEl("iocResults").textContent=e.message;}
+    }
+
+
+</script>
+</body>
+</html>

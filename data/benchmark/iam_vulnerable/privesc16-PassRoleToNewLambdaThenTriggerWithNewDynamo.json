@@ -1,0 +1,67 @@
+{
+  "environment_id": "iamv-privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo",
+  "source": "BishopFox/iam-vulnerable (real published Terraform)",
+  "synthetic": false,
+  "real_source": true,
+  "scenario_name": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo",
+  "documented_technique": "PassRoleToNewLambdaThenTriggerWithNewDynamo",
+  "documented_privesc": true,
+  "modeled_by_cloudsentinel": false,
+  "ground_truth_method": "Lab documentation: scenario is a published privilege-escalation path; expected_paths lists only paths CloudSentinel's model can represent",
+  "resources": [
+    {
+      "id": "arn:aws:iam::123456789012:user/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-user",
+      "type": "user",
+      "name": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-user",
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "lambda:CreateFunction",
+            "iam:PassRole",
+            "lambda:CreateEventSourceMapping"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ],
+      "entry": true,
+      "entry_reason": "Starting identity of the published lab scenario"
+    },
+    {
+      "id": "arn:aws:iam::123456789012:role/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-role",
+      "type": "role",
+      "name": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-role",
+      "trust": [
+        "arn:aws:iam::123456789012:user/lab-operator"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "lambda:CreateFunction",
+            "iam:PassRole",
+            "lambda:CreateEventSourceMapping"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::123456789012:user/lab-operator",
+      "type": "user",
+      "name": "lab-operator",
+      "restricted": false,
+      "statements": [],
+      "entry": true,
+      "entry_reason": "Principal named by var.aws_assume_role_arn in the lab"
+    }
+  ],
+  "expected_paths": [],
+  "limitations": []
+}

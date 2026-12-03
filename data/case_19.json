@@ -1,0 +1,45 @@
+{
+  "resources": [
+    {
+      "id": "arn:aws:iam::111111111111:user/u19",
+      "type": "user",
+      "entry": true,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::111111111111:role/r19"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::111111111111:role/r19",
+      "type": "role",
+      "trust": [],
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "s3:GetObject"
+          ],
+          "resources": [
+            "arn:aws:s3:::synthetic-19/*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-19",
+      "type": "bucket",
+      "criticality": 9,
+      "public_read": false,
+      "public_block": true
+    }
+  ],
+  "expected_paths": [],
+  "synthetic": true
+}

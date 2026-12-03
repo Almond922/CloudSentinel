@@ -1,0 +1,222 @@
+{
+  "source": "https://github.com/BishopFox/iam-vulnerable",
+  "scenarios": [
+    {
+      "file": "privesc-AssumeRole.json",
+      "technique": "AssumeRole",
+      "modeled": true,
+      "resources": 5,
+      "expected_paths": 1
+    },
+    {
+      "file": "privesc-cloudFormationUpdateStack.json",
+      "technique": "cloudFormationUpdateStack",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-codeBuildCreateProjectPassRole.json",
+      "technique": "codeBuildCreateProjectPassRole",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-ec2InstanceConnect.json",
+      "technique": "ec2InstanceConnect",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-sageMakerCreateNotebookPassRole.json",
+      "technique": "sageMakerCreateNotebookPassRole",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-sageMakerCreatePresignedNotebookURL.json",
+      "technique": "sageMakerCreatePresignedNotebookURL",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-sageMakerCreateProcessingJob.json",
+      "technique": "sageMakerCreateProcessingJob",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-sageMakerCreateTrainingJob.json",
+      "technique": "sageMakerCreateTrainingJob",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-ssmSendCommand.json",
+      "technique": "ssmSendCommand",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc-ssmStartSession.json",
+      "technique": "ssmStartSession",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc1-CreateNewPolicyVersion.json",
+      "technique": "CreateNewPolicyVersion",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc10-PutUserPolicy.json",
+      "technique": "PutUserPolicy",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc11-PutGroupPolicy.json",
+      "technique": "PutGroupPolicy",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc12-PutRolePolicy.json",
+      "technique": "PutRolePolicy",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc13-AddUserToGroup.json",
+      "technique": "AddUserToGroup",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc14-UpdatingAssumeRolePolicy.json",
+      "technique": "UpdatingAssumeRolePolicy",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc15-PassExistingRoleToNewLambdaThenInvoke.json",
+      "technique": "PassExistingRoleToNewLambdaThenInvoke",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo.json",
+      "technique": "PassRoleToNewLambdaThenTriggerWithNewDynamo",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc17-EditExistingLambdaFunctionWithRole.json",
+      "technique": "EditExistingLambdaFunctionWithRole",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc18-PassExistingRoleToNewGlueDevEndpoint.json",
+      "technique": "PassExistingRoleToNewGlueDevEndpoint",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc19-UpdateExistingGlueDevEndpoint.json",
+      "technique": "UpdateExistingGlueDevEndpoint",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc2-SetExistingDefaultPolicyVersion.json",
+      "technique": "SetExistingDefaultPolicyVersion",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc20-PassExistingRoleToCloudFormation.json",
+      "technique": "PassExistingRoleToCloudFormation",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc21-PassExistingRoleToNewDataPipeline.json",
+      "technique": "PassExistingRoleToNewDataPipeline",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc3-CreateEC2WithExistingIP.json",
+      "technique": "CreateEC2WithExistingIP",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc4-CreateAccessKey.json",
+      "technique": "CreateAccessKey",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc5-CreateLoginProfile.json",
+      "technique": "CreateLoginProfile",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc6-UpdateLoginProfile.json",
+      "technique": "UpdateLoginProfile",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc7-AttachUserPolicy.json",
+      "technique": "AttachUserPolicy",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc8-AttachGroupPolicy.json",
+      "technique": "AttachGroupPolicy",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    },
+    {
+      "file": "privesc9-AttachRolePolicy.json",
+      "technique": "AttachRolePolicy",
+      "modeled": false,
+      "resources": 3,
+      "expected_paths": 0
+    }
+  ]
+}

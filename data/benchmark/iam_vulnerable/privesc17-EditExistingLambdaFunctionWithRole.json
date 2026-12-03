@@ -1,0 +1,65 @@
+{
+  "environment_id": "iamv-privesc17-EditExistingLambdaFunctionWithRole",
+  "source": "BishopFox/iam-vulnerable (real published Terraform)",
+  "synthetic": false,
+  "real_source": true,
+  "scenario_name": "privesc17-EditExistingLambdaFunctionWithRole",
+  "documented_technique": "EditExistingLambdaFunctionWithRole",
+  "documented_privesc": true,
+  "modeled_by_cloudsentinel": false,
+  "ground_truth_method": "Lab documentation: scenario is a published privilege-escalation path; expected_paths lists only paths CloudSentinel's model can represent",
+  "resources": [
+    {
+      "id": "arn:aws:iam::123456789012:user/privesc17-EditExistingLambdaFunctionWithRole-user",
+      "type": "user",
+      "name": "privesc17-EditExistingLambdaFunctionWithRole-user",
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "lambda:UpdateFunctionCode",
+            "lambda:UpdateFunctionConfiguration"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ],
+      "entry": true,
+      "entry_reason": "Starting identity of the published lab scenario"
+    },
+    {
+      "id": "arn:aws:iam::123456789012:role/privesc17-EditExistingLambdaFunctionWithRole-role",
+      "type": "role",
+      "name": "privesc17-EditExistingLambdaFunctionWithRole-role",
+      "trust": [
+        "arn:aws:iam::123456789012:user/lab-operator"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "lambda:UpdateFunctionCode",
+            "lambda:UpdateFunctionConfiguration"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::123456789012:user/lab-operator",
+      "type": "user",
+      "name": "lab-operator",
+      "restricted": false,
+      "statements": [],
+      "entry": true,
+      "entry_reason": "Principal named by var.aws_assume_role_arn in the lab"
+    }
+  ],
+  "expected_paths": [],
+  "limitations": []
+}

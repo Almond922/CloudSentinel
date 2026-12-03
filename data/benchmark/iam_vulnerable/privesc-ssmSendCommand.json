@@ -1,0 +1,69 @@
+{
+  "environment_id": "iamv-privesc-ssmSendCommand",
+  "source": "BishopFox/iam-vulnerable (real published Terraform)",
+  "synthetic": false,
+  "real_source": true,
+  "scenario_name": "privesc-ssmSendCommand",
+  "documented_technique": "ssmSendCommand",
+  "documented_privesc": true,
+  "modeled_by_cloudsentinel": false,
+  "ground_truth_method": "Lab documentation: scenario is a published privilege-escalation path; expected_paths lists only paths CloudSentinel's model can represent",
+  "resources": [
+    {
+      "id": "arn:aws:iam::123456789012:user/privesc-ssmSendCommand-user",
+      "type": "user",
+      "name": "privesc-ssmSendCommand-user",
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "ec2:DescribeInstances",
+            "ssm:listCommands",
+            "ssm:listCommandInvocations",
+            "ssm:sendCommand"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ],
+      "entry": true,
+      "entry_reason": "Starting identity of the published lab scenario"
+    },
+    {
+      "id": "arn:aws:iam::123456789012:role/privesc-ssmSendCommand-role",
+      "type": "role",
+      "name": "privesc-ssmSendCommand-role",
+      "trust": [
+        "arn:aws:iam::123456789012:user/lab-operator"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "ec2:DescribeInstances",
+            "ssm:listCommands",
+            "ssm:listCommandInvocations",
+            "ssm:sendCommand"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::123456789012:user/lab-operator",
+      "type": "user",
+      "name": "lab-operator",
+      "restricted": false,
+      "statements": [],
+      "entry": true,
+      "entry_reason": "Principal named by var.aws_assume_role_arn in the lab"
+    }
+  ],
+  "expected_paths": [],
+  "limitations": []
+}

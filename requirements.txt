@@ -1,0 +1,10 @@
+networkx>=3.2,<4
+boto3>=1.34,<2
+requests>=2.31,<3
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pytest>=8,<10
+azure-identity>=1.17,<2
+azure-mgmt-resource>=23,<27
+azure-mgmt-network>=25,<30
+azure-mgmt-authorization>=4.0,<5

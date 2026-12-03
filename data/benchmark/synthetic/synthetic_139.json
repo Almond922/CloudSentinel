@@ -1,0 +1,408 @@
+{
+  "environment_id": "synthetic-139",
+  "account_id": "100000000139",
+  "source": "synthetic",
+  "synthetic": true,
+  "scenario_id": 19,
+  "scenario_name": "network_configuration_drift",
+  "seed": 181,
+  "resources": [
+    {
+      "id": "arn:aws:iam::100000000139:user/user-0",
+      "type": "user",
+      "entry": true,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-0"
+          ]
+        }
+      ],
+      "entry_reason": "Hypothetical compromised identity; synthetic fixture"
+    },
+    {
+      "id": "arn:aws:iam::100000000139:user/user-1",
+      "type": "user",
+      "entry": false,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:user/user-2",
+      "type": "user",
+      "entry": false,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:user/user-3",
+      "type": "user",
+      "entry": false,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:user/user-4",
+      "type": "user",
+      "entry": false,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:user/user-5",
+      "type": "user",
+      "entry": false,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:user/user-6",
+      "type": "user",
+      "entry": false,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:user/user-7",
+      "type": "user",
+      "entry": false,
+      "mfa": true,
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:role/role-0",
+      "type": "role",
+      "trust": [
+        "arn:aws:iam::100000000139:user/user-0"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::100000000139:role/role-1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:role/role-1",
+      "type": "role",
+      "trust": [
+        "arn:aws:iam::100000000139:role/role-0"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "s3:GetObject"
+          ],
+          "resources": [
+            "arn:aws:s3:::synthetic-139-0/*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:role/role-2",
+      "type": "role",
+      "trust": [],
+      "restricted": false,
+      "statements": []
+    },
+    {
+      "id": "arn:aws:iam::100000000139:role/role-3",
+      "type": "role",
+      "trust": [],
+      "restricted": false,
+      "statements": []
+    },
+    {
+      "id": "arn:aws:iam::100000000139:role/role-4",
+      "type": "role",
+      "trust": [
+        "arn:aws:iam::100000000139:user/user-5",
+        "arn:aws:iam::100000000139:user/user-6"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "s3:GetObject"
+          ],
+          "resources": [
+            "arn:aws:s3:::synthetic-139-5/*"
+          ]
+        },
+        {
+          "effect": "Allow",
+          "actions": [
+            "s3:GetObject"
+          ],
+          "resources": [
+            "arn:aws:s3:::synthetic-139-2/*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::100000000139:role/role-5",
+      "type": "role",
+      "trust": [
+        "arn:aws:iam::100000000139:user/user-1",
+        "arn:aws:iam::100000000139:user/user-2",
+        "arn:aws:iam::100000000139:user/user-3",
+        "arn:aws:iam::100000000139:user/user-4",
+        "arn:aws:iam::100000000139:user/user-7"
+      ],
+      "restricted": false,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "s3:GetObject"
+          ],
+          "resources": [
+            "arn:aws:s3:::synthetic-139-4/*"
+          ]
+        },
+        {
+          "effect": "Allow",
+          "actions": [
+            "s3:GetObject"
+          ],
+          "resources": [
+            "arn:aws:s3:::synthetic-139-7/*"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-0",
+      "type": "bucket",
+      "criticality": 9,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-1",
+      "type": "bucket",
+      "criticality": 4,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-2",
+      "type": "bucket",
+      "criticality": 5,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-3",
+      "type": "bucket",
+      "criticality": 6,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-4",
+      "type": "bucket",
+      "criticality": 4,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-5",
+      "type": "bucket",
+      "criticality": 8,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-6",
+      "type": "bucket",
+      "criticality": 8,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-139-7",
+      "type": "bucket",
+      "criticality": 4,
+      "public_read": false,
+      "public_block": true
+    },
+    {
+      "id": "synthetic-ec2-139-0",
+      "type": "instance",
+      "criticality": 4,
+      "imdsv1": false,
+      "public_ip": null
+    },
+    {
+      "id": "synthetic-ec2-139-1",
+      "type": "instance",
+      "criticality": 1,
+      "imdsv1": false,
+      "public_ip": null
+    },
+    {
+      "id": "synthetic-ec2-139-2",
+      "type": "instance",
+      "criticality": 1,
+      "imdsv1": false,
+      "public_ip": null
+    },
+    {
+      "id": "synthetic-sg-139-0",
+      "type": "security_group",
+      "open_admin": true
+    },
+    {
+      "id": "synthetic-sg-139-1",
+      "type": "security_group",
+      "open_admin": false
+    },
+    {
+      "id": "synthetic-sg-139-2",
+      "type": "security_group",
+      "open_admin": false
+    },
+    {
+      "id": "synthetic-sg-139-3",
+      "type": "security_group",
+      "open_admin": false
+    },
+    {
+      "id": "synthetic-sg-139-4",
+      "type": "security_group",
+      "open_admin": false
+    },
+    {
+      "id": "synthetic-sg-139-5",
+      "type": "security_group",
+      "open_admin": false
+    },
+    {
+      "id": "synthetic-sg-139-6",
+      "type": "security_group",
+      "open_admin": false
+    },
+    {
+      "id": "synthetic-sg-139-7",
+      "type": "security_group",
+      "open_admin": false
+    }
+  ],
+  "expected_paths": [
+    [
+      "arn:aws:iam::100000000139:user/user-0",
+      "arn:aws:iam::100000000139:role/role-0",
+      "arn:aws:iam::100000000139:role/role-1",
+      "arn:aws:s3:::synthetic-139-0"
+    ]
+  ],
+  "expected_blocked_paths": [],
+  "ground_truth_method": "Scenario-authored fixture labels; cutoff 5 edges",
+  "expected_required_findings": [
+    "NETWORK_ADMIN_OPEN"
+  ],
+  "metadata": {
+    "iam_users": 8,
+    "iam_roles": 6,
+    "iam_policy_statements": 14,
+    "s3_buckets": 8,
+    "ec2_instances": 3,
+    "security_groups": 8,
+    "total_resources": 33
+  }
+}

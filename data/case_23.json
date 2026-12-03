@@ -1,0 +1,37 @@
+{
+  "resources": [
+    {
+      "id": "arn:aws:iam::111111111111:user/u23",
+      "type": "user",
+      "entry": true,
+      "statements": [
+        {
+          "effect": "Allow",
+          "actions": [
+            "sts:AssumeRole"
+          ],
+          "resources": [
+            "arn:aws:iam::111111111111:role/r23"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arn:aws:iam::111111111111:role/r23",
+      "type": "role",
+      "trust": [
+        "arn:aws:iam::111111111111:user/u23"
+      ],
+      "statements": []
+    },
+    {
+      "id": "arn:aws:s3:::synthetic-23",
+      "type": "bucket",
+      "criticality": 9,
+      "public_read": false,
+      "public_block": true
+    }
+  ],
+  "expected_paths": [],
+  "synthetic": true
+}
